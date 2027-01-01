@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+
+namespace TomodachiWindows
+{
+    public class MiiInfo
+    {
+        public int Slot;
+        public string Name = "";
+        public int Fullness;
+        public ushort ProblemId;
+        public ushort ProblemState;
+        public ushort Target1;
+        public ushort Target2;
+        public int Floor;   // 1-based
+        public int Room;    // 1..8 within the floor
+
+        public bool HasProblem => ProblemId >= 0x100 && ProblemState != 0;
+        public int Apartment => Floor * 100 + Room;
+
+        public string ProblemName
+        {
+            get
+            {
+                if (!HasProblem) return "none";
+                int idx = ProblemId - 0x100;
+                if (idx >= 0 && idx < Problems.Names.Length) return Problems.Names[idx];
+                return "problem 0x" + ProblemId.ToString("X");
+            }
+        }
+    }
+
+    public class SaveFile
+    {
+        public const int MiiBase = 0x1C70;
+        public const int MiiStride = 0x660;
+        public const int MiiCount = 100;
+        public const int NameOffset = 0x1A;
+        public const int FullnessBase = 0x2293;
+        public const int ProblemBase = 0x29AC0;
+        public const int ProblemStride = 0x100;
+        public const int FloorTable = 0x1E4C20;
+        public const int RoomTable = 0x1E4C78;
+        public const int RoomsPerFloor = 8;
+        public const int Floors = 13;
+
+        public byte[] Data;
+        public string Path;
+        public DateTime LoadedWriteTime;
+        public long LoadedSize;
+        public List<MiiInfo> Miis = new List<MiiInfo>();
+
+        public static SaveFile Load(string path)
+        {
+            var sf = new SaveFile();
+            sf.Path = path;
+            sf.Data = File.ReadAllBytes(path);
+            var fi = new FileInfo(path);
+            sf.LoadedWriteTime = fi.LastWriteTimeUtc;
+            sf.LoadedSize = fi.Length;
+            sf.Parse();
+            return sf;
+        }
+
+        void Parse()
+        {
+            Miis.Clear();
+            bool tablesSane = TablesLookSane();
+            for (int i = 0; i < MiiCount; i++)
+            {
+                int rec = MiiBase + i * MiiStride;
+                if (rec + MiiStride > Data.Length) break;
+                var m = new MiiInfo { Slot = i };
+                m.Name = ReadName(rec + NameOffset);
+                if (string.IsNullOrWhiteSpace(m.Name)) continue;
+                int full = FullnessBase + i * MiiStride;
+                if (full < Data.Length) m.Fullness = Data[full];
+                int pr = ProblemBase + i * ProblemStride;
+                if (pr + 8 <= Data.Length)
+                {
+                    m.ProblemId = BitConverter.ToUInt16(Data, pr);
+                    m.ProblemState = BitConverter.ToUInt16(Data, pr + 2);
+                    m.Target1 = BitConverter.ToUInt16(Data, pr + 4);
+                    m.Target2 = BitConverter.ToUInt16(Data, pr + 6);
+                }
+                if (tablesSane)
+                {
+                    m.Floor = Data[FloorTable + i] + 1;
+                    m.Room = Data[RoomTable + i] + 1;
+                }
+                else
+                {
+                    m.Floor = i / RoomsPerFloor + 1;
+                    m.Room = i % RoomsPerFloor + 1;
+                }
+                if (m.Floor < 1 || m.Floor > Floors) m.Floor = i / RoomsPerFloor + 1;
+                if (m.Room < 1 || m.Room > RoomsPerFloor) m.Room = i % RoomsPerFloor + 1;
+                Miis.Add(m);
+            }
+        }
+
+        bool TablesLookSane()
+        {
+            if (Data.Length < RoomTable + MiiCount) return false;
+            int used = 0, bad = 0;
+            var seen = new HashSet<int>();
+            for (int i = 0; i < MiiCount; i++)
+            {
+                int f = Data[FloorTable + i];
+                int r = Data[RoomTable + i];
+                if (f == 0 && r == 0) continue;
+                used++;
+                if (f >= Floors || r >= RoomsPerFloor) bad++;
+                if (!seen.Add(f * 100 + r)) bad++;
+            }
+            return used > 0 && bad == 0;
+        }
+
+        string ReadName(int off)
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < 24; i += 2)
+            {
+                if (off + i + 1 >= Data.Length) break;
+                char c = (char)BitConverter.ToUInt16(Data, off + i);
+                if (c == 0) break;
+                if (c < 32) break;
+                sb.Append(c);
+            }
+            return sb.ToString().Trim();
+        }
+
+        public MiiInfo MiiAt(int floor, int room)
+        {
+            foreach (var m in Miis) if (m.Floor == floor && m.Room == room) return m;
+            return null;
+        }
+
+        public bool ChangedOnDisk()
+        {
+            try
+            {
+                var fi = new FileInfo(Path);
+                return !fi.Exists || fi.Length != LoadedSize || fi.LastWriteTimeUtc != LoadedWriteTime;
+            }
+            catch { return true; }
+        }
+    }
+}
