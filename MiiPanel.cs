@@ -41,7 +41,7 @@ namespace TomodachiWindows
         readonly Label[] _voiceLabels = new Label[5];
         readonly Label[] _persLabels = new Label[5];
         Button _setVoice;
-        Label _lookText, _problemEnd;
+        Label _lookText, _problemEnd, _relList;
         Panel _sep1, _sep2;
 
         // collapsible sections
@@ -155,6 +155,7 @@ namespace TomodachiWindows
             _setVoice = FlatButton("Set voice");
             _setVoice.Click += (s2, e2) => ApplyVoice();
 
+            _relList = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Height = 96 };
             _problemEnd = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 8f), AutoSize = false, Height = 16 };
             _lookText = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Height = 52 };
             _headers = new Label[SectionNames.Length];
@@ -176,7 +177,7 @@ namespace TomodachiWindows
                 _applyProblem, _clearProblem, _sep2, _lvlLbl, _level, _setLevel, _xpLbl,
                 _moneyLbl, _money, _setMoney, _setCp,
                 _fullLbl, _fullness, _setFullness,
-                _applyLikes, _relationships, _hint, _setVoice, _lookText, _problemEnd
+                _applyLikes, _relationships, _hint, _setVoice, _lookText, _problemEnd, _relList
             });
             foreach (var c in _voice) Controls.Add(c);
             foreach (var c in _pers) Controls.Add(c);
@@ -282,6 +283,7 @@ namespace TomodachiWindows
             _fullness.Value = Math.Min(120, Math.Max(0, snapped));
 
             _problemEnd.Text = DeadlineText(mii);
+            _relList.Text = RelationshipSummary(save, mii);
             string cl = mii.ClothesId == 0 ? "none" : "#" + mii.ClothesId;
             string ha = mii.HatId == 0xFFFF ? "none" : "#" + mii.HatId;
             string it2 = mii.InteriorId == 0 ? "none" : "#" + mii.InteriorId;
@@ -413,10 +415,16 @@ namespace TomodachiWindows
                 _headers[i].SetBounds(pad, y, w, 20); y += 24;
                 rowButtons[i - 2].Text = rowLabels[i - 2];
                 SetVisible(_open[i], rowButtons[i - 2]);
+                if (i == 4) SetVisible(_open[i], _relList);
                 if (_open[i])
                 {
                     rowButtons[i - 2].SetBounds(pad, y, 150, 26);
                     y += 32;
+                    if (i == 4)
+                    {
+                        _relList.SetBounds(pad, y, w, 96);
+                        y += 100;
+                    }
                 }
             }
 
@@ -482,6 +490,21 @@ namespace TomodachiWindows
         void Report(string message)
         {
             Saved?.Invoke(message);
+        }
+
+        static string RelationshipSummary(SaveFile save, MiiInfo mii)
+        {
+            var lines = new List<string>();
+            foreach (var other in save.Miis)
+            {
+                if (other.Slot == mii.Slot) continue;
+                int t = save.RelationshipType(mii.Slot, other.Slot);
+                if (t <= 0 || t >= RelationshipForm.TypeNames.Length) continue;
+                lines.Add(save.RelationshipValue(mii.Slot, other.Slot) + "\t" + other.Name + " - " + RelationshipForm.TypeNames[t]);
+            }
+            if (lines.Count == 0) return "No relationships recorded yet.";
+            var sorted = lines.OrderByDescending(l => int.Parse(l.Split('\t')[0])).Take(6).Select(l => l.Split('\t')[1]);
+            return string.Join("\r\n", sorted) + (lines.Count > 6 ? "\r\n..." : "");
         }
 
         static string DeadlineText(MiiInfo mii)
