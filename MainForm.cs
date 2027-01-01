@@ -131,6 +131,9 @@ namespace TomodachiWindows
             _grid.MouseMove += GridMouseMove;
             _grid.MouseLeave += (s, e) => { _hoverFloor = -1; _hoverRoom = -1; _grid.Invalidate(); };
             _grid.MouseClick += GridClick;
+            _grid.TabStop = true;
+            KeyPreview = true;
+            KeyDown += GridKeyDown;
 
             _info = new MiiPanel { Dock = DockStyle.Right, Width = InfoWidth, BackColor = PanelBg };
             _info.Saved += AfterWrite;
@@ -463,6 +466,26 @@ namespace TomodachiWindows
             _selFloor = f; _selRoom = r; _selMii = _save.Miis.IndexOf(mii);
             _pulse = 0f; _pulseTimer.Start();
             _grid.Invalidate(); ShowSelected();
+        }
+
+        void GridKeyDown(object sender, KeyEventArgs e)
+        {
+            if (_save == null || _selMii < 0) return;
+            int f = _selFloor, r = _selRoom;
+            if (e.KeyCode == Keys.Left) r--;
+            else if (e.KeyCode == Keys.Right) r++;
+            else if (e.KeyCode == Keys.Up) f++;
+            else if (e.KeyCode == Keys.Down) f--;
+            else return;
+
+            if (f < 1 || f > SaveFile.Floors || r < 1 || r > SaveFile.RoomsPerFloor) return;
+            var mii = _save.MiiAt(f, r);
+            if (mii == null) return;
+            e.Handled = true;
+            _selFloor = f; _selRoom = r; _selMii = _save.Miis.IndexOf(mii);
+            _pulse = 0f; _pulseTimer.Start();
+            _grid.Invalidate();
+            ShowSelected();
         }
 
         void ShowSelected()
