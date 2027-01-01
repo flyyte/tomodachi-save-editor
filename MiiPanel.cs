@@ -39,6 +39,11 @@ namespace TomodachiWindows
         Button _applyProblem, _clearProblem, _setFullness, _relationships, _setLevel, _setMoney, _setCp;
         Panel _sep1, _sep2;
 
+        // collapsible sections
+        readonly bool[] _open = { true, true, false, false, false };
+        Label[] _headers;
+        static readonly string[] SectionNames = { "Problem", "Status", "Phrases", "Foods", "Relationships" };
+
         public event Action<string> Saved;
         public event Action RelationshipsRequested;
         public event Action FoodsRequested;
@@ -127,6 +132,19 @@ namespace TomodachiWindows
             _relationships = FlatButton("Edit relationships");
             _relationships.Click += (s, e) => RelationshipsRequested?.Invoke();
 
+            _headers = new Label[SectionNames.Length];
+            for (int i = 0; i < SectionNames.Length; i++)
+            {
+                int idx = i;
+                var h = new Label
+                {
+                    Font = new Font("Segoe UI Semibold", 9f), ForeColor = TextDim, AutoSize = false, Height = 20,
+                    Text = Caret(idx) + "  " + SectionNames[idx].ToUpperInvariant(), Cursor = Cursors.Hand
+                };
+                h.Click += (s2, e2) => { _open[idx] = !_open[idx]; UpdateHeaders(); LayoutAll(); };
+                _headers[i] = h;
+            }
+
             Controls.AddRange(new Control[]
             {
                 _name, _sub, _sep1, _problemLbl, _problem, _targetLbl, _target, _itemLbl, _item,
@@ -135,6 +153,25 @@ namespace TomodachiWindows
                 _fullLbl, _fullness, _setFullness,
                 _applyLikes, _relationships, _hint
             });
+            foreach (var h in _headers) Controls.Add(h);
+            UpdateHeaders();
+        }
+
+        static string Caret(int i) => "\u25BE";   // filled by UpdateHeaders
+
+        void UpdateHeaders()
+        {
+            for (int i = 0; i < _headers.Length; i++)
+            {
+                _headers[i].Text = (_open[i] ? "\u25BE  " : "\u25B8  ") + SectionNames[i].ToUpperInvariant();
+                _headers[i].ForeColor = _open[i] ? TextMain : TextDim;
+            }
+        }
+
+        public void Relayout()
+        {
+            UpdateHeaders();
+            LayoutAll();
         }
 
         Label SectionLabel(string text)
@@ -282,57 +319,71 @@ namespace TomodachiWindows
         {
             int pad = 18;
             int w = Math.Max(120, ClientSize.Width - pad * 2);
-            int y = 16;
+            int y = 14;
 
             _name.SetBounds(pad, y, w, 30); y += 32;
-            _sub.SetBounds(pad, y, w, 18); y += 26;
-            _sep1.SetBounds(pad, y, w, 1); y += 14;
+            _sub.SetBounds(pad, y, w, 18); y += 24;
+            _sep1.SetBounds(pad, y, w, 1); y += 12;
 
-            _problemLbl.SetBounds(pad, y, w, 16); y += 20;
-            _problem.SetBounds(pad, y, w, 24); y += 30;
-
-            if (_target.Visible)
+            // 0: Problem
+            _headers[0].SetBounds(pad, y, w, 20); y += 24;
+            SetVisible(_open[0], _problem, _applyProblem, _clearProblem);
+            SetVisible(_open[0] && _target.Visible, _targetLbl, _target);
+            SetVisible(_open[0] && _item.Visible, _itemLbl, _item);
+            if (_open[0])
             {
-                _targetLbl.SetBounds(pad, y, w, 16); y += 20;
-                _target.SetBounds(pad, y, w, 24); y += 30;
+                _problem.SetBounds(pad, y, w, 24); y += 30;
+                if (_target.Visible) { _targetLbl.SetBounds(pad, y, w, 16); y += 20; _target.SetBounds(pad, y, w, 24); y += 30; }
+                if (_item.Visible) { _itemLbl.SetBounds(pad, y, w, 16); y += 20; _item.SetBounds(pad, y, 110, 24); y += 30; }
+                _applyProblem.SetBounds(pad, y, 96, 26);
+                _clearProblem.SetBounds(pad + 104, y, 96, 26);
+                y += 34;
             }
-            if (_item.Visible)
+
+            _sep2.SetBounds(pad, y, w, 1); y += 12;
+
+            // 1: Status
+            _headers[1].SetBounds(pad, y, w, 20); y += 24;
+            SetVisible(_open[1], _lvlLbl, _level, _setLevel, _xpLbl, _moneyLbl, _money, _setMoney, _fullLbl, _fullness, _setFullness);
+            if (_open[1])
             {
-                _itemLbl.SetBounds(pad, y, w, 16); y += 20;
-                _item.SetBounds(pad, y, 110, 24); y += 30;
+                _lvlLbl.SetBounds(pad, y, w, 16); y += 20;
+                _level.SetBounds(pad, y, 110, 24);
+                _setLevel.SetBounds(pad + 118, y, 80, 26);
+                y += 32;
+                _xpLbl.SetBounds(pad, y, w, 16); y += 22;
+                _moneyLbl.SetBounds(pad, y, w, 16); y += 20;
+                _money.SetBounds(pad, y, 130, 24);
+                _setMoney.SetBounds(pad + 138, y, 80, 26);
+                y += 34;
+                _fullLbl.SetBounds(pad, y, w, 16); y += 20;
+                _fullness.SetBounds(pad, y, 110, 24);
+                _setFullness.SetBounds(pad + 118, y, 80, 26);
+                y += 34;
             }
 
-            _applyProblem.SetBounds(pad, y, 96, 26);
-            _clearProblem.SetBounds(pad + 104, y, 96, 26);
-            y += 36;
-
-            _sep2.SetBounds(pad, y, w, 1); y += 14;
-
-            _lvlLbl.SetBounds(pad, y, w, 16); y += 20;
-            _level.SetBounds(pad, y, 110, 24);
-            _setLevel.SetBounds(pad + 118, y, 80, 26);
-            y += 30;
-            _xpLbl.SetBounds(pad, y, w, 16); y += 22;
-
-            _moneyLbl.SetBounds(pad, y, w, 16); y += 20;
-            _money.SetBounds(pad, y, 130, 24);
-            _setMoney.SetBounds(pad + 138, y, 80, 26);
-            y += 36;
-
-            _setCp.SetBounds(pad, y, 130, 26);
-            y += 36;
-
-            _fullLbl.SetBounds(pad, y, w, 16); y += 20;
-            _fullness.SetBounds(pad, y, 110, 24);
-            _setFullness.SetBounds(pad + 118, y, 80, 26);
-            y += 36;
-
-            _applyLikes.SetBounds(pad, y, 130, 26); y += 34;
-
-            _relationships.SetBounds(pad, y, 150, 26); y += 34;
+            // 2: Phrases, 3: Foods, 4: Relationships - one row each when open
+            string[] rowLabels = { "Edit phrases", "Edit foods", "Edit relationships" };
+            Button[] rowButtons = { _setCp, _applyLikes, _relationships };
+            for (int i = 2; i < 5; i++)
+            {
+                _headers[i].SetBounds(pad, y, w, 20); y += 24;
+                rowButtons[i - 2].Text = rowLabels[i - 2];
+                SetVisible(_open[i], rowButtons[i - 2]);
+                if (_open[i])
+                {
+                    rowButtons[i - 2].SetBounds(pad, y, 150, 26);
+                    y += 32;
+                }
+            }
 
             _hint.SetBounds(pad, y, w, 16);
             AutoScrollMinSize = new Size(0, y + 24);
+        }
+
+        static void SetVisible(bool visible, params Control[] controls)
+        {
+            foreach (var c in controls) if (c != null) c.Visible = visible;
         }
 
         protected override void OnResize(EventArgs e)

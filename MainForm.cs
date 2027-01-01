@@ -49,7 +49,12 @@ namespace TomodachiWindows
         System.Windows.Forms.Timer _pulseTimer;
 
         Label _titleLabel, _pathLabel, _statusLabel, _warningLabel;
-        Panel _top;
+        Panel _top, _tabs, _viewHost, _aptView, _miiHost, _islandView, _backupsView;
+        Label[] _tabLabels;
+        int _tab;
+        Label _islandNameLbl, _islandFacts, _backupFacts;
+        TextBox _islandNameBox;
+        Button _islandSave, _islandBackups;
         Button _openBtn, _reloadBtn, _backupBtn, _allBtn;
         BufferedPanel _grid;
         MiiPanel _info;
@@ -146,11 +151,167 @@ namespace TomodachiWindows
             _info.FoodsRequested += ShowFoods;
             _info.PhrasesRequested += ShowPhrases;
 
-            Controls.Add(_grid);
-            Controls.Add(_info);
+            BuildTabs();
+            BuildIslandView();
+            BuildBackupsView();
+
+            _aptView = new Panel { Dock = DockStyle.Fill, BackColor = Bg };
+            _aptView.Controls.Add(_grid);
+            _aptView.Controls.Add(_info);
+
+            _miiHost = new Panel { Dock = DockStyle.Fill, BackColor = Bg };
+            _miiHost.Resize += (s2, e2) => LayoutMiiHost();
+
+            _viewHost = new Panel { Dock = DockStyle.Fill, BackColor = Bg };
+            _viewHost.Controls.Add(_miiHost);
+            _viewHost.Controls.Add(_islandView);
+            _viewHost.Controls.Add(_backupsView);
+            _viewHost.Controls.Add(_aptView);
+
+            Controls.Add(_viewHost);
+            Controls.Add(_tabs);
             Controls.Add(_statusLabel);
             Controls.Add(_warningLabel);
             Controls.Add(_top);
+            SetTab(2);   // the apartment grid is home
+        }
+
+        void BuildTabs()
+        {
+            _tabs = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = PanelBg };
+            _tabLabels = new Label[4];
+            string[] names = { "Mii", "Island", "Apartments", "Backups" };
+            int x = 8;
+            for (int i = 0; i < names.Length; i++)
+            {
+                int idx = i;
+                var l = new Label
+                {
+                    Text = names[i], AutoSize = false, TextAlign = ContentAlignment.MiddleCenter,
+                    Font = new Font("Segoe UI", 9f), ForeColor = TextDim, Location = new Point(x, 0),
+                    Size = new Size(112, 38), Cursor = Cursors.Hand
+                };
+                l.Click += (s2, e2) => SetTab(idx);
+                var underline = new Panel { Height = 2, BackColor = Accent, Visible = false, Location = new Point(x + 14, 36), Size = new Size(84, 2), Tag = "u" };
+                l.Controls.Add(new Panel { Height = 0 });
+                _tabLabels[i] = l;
+                _tabs.Controls.Add(l);
+                _tabs.Controls.Add(underline);
+                l.Tag = underline;
+                x += 112;
+            }
+            UpdateTabStrip();
+        }
+
+        void UpdateTabStrip()
+        {
+            for (int i = 0; i < _tabLabels.Length; i++)
+            {
+                _tabLabels[i].ForeColor = i == _tab ? TextMain : TextDim;
+                if (_tabLabels[i].Tag is Panel u) u.Visible = i == _tab;
+            }
+        }
+
+        void SetTab(int index)
+        {
+            _tab = index;
+            UpdateTabStrip();
+            if (_aptView == null) return;
+            _aptView.Visible = index == 2;
+            _miiHost.Visible = index == 0;
+            _islandView.Visible = index == 1;
+            _backupsView.Visible = index == 3;
+
+            if (index == 2)
+            {
+                _aptView.Controls.Add(_info);
+                _info.Dock = DockStyle.Right;
+                _info.Width = InfoWidth;
+            }
+            else if (index == 0)
+            {
+                _miiHost.Controls.Add(_info);
+                _info.Dock = DockStyle.None;
+                LayoutMiiHost();
+            }
+            _info.Relayout();
+            if (index == 1 || index == 3) UpdateIslandTab();
+        }
+
+        void LayoutMiiHost()
+        {
+            if (_miiHost == null || _info.Parent != _miiHost) return;
+            int w = Math.Min(720, Math.Max(340, _miiHost.ClientSize.Width - 48));
+            int h = Math.Max(200, _miiHost.ClientSize.Height - 24);
+            _info.SetBounds((_miiHost.ClientSize.Width - w) / 2, 12, w, h);
+        }
+
+        void BuildIslandView()
+        {
+            _islandView = new Panel { Dock = DockStyle.Fill, BackColor = Bg, Visible = false };
+            var card = new Panel { BackColor = PanelBg, Location = new Point(28, 24), Size = new Size(520, 210) };
+            card.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, card.ClientRectangle, Border, ButtonBorderStyle.Solid);
+
+            var title = new Label { Text = "Island", ForeColor = TextMain, Font = new Font("Segoe UI Semibold", 12f), AutoSize = true, Location = new Point(18, 16) };
+            _islandNameLbl = new Label { Text = "Name", ForeColor = TextDim, Font = new Font("Segoe UI", 8f), AutoSize = true, Location = new Point(18, 54) };
+            _islandNameBox = new TextBox
+            {
+                Location = new Point(18, 74), Width = 300, MaxLength = SaveFile.IslandNameChars,
+                BackColor = Card, ForeColor = TextMain, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 10f)
+            };
+            _islandSave = FlatButton("Save name", 326, 73, 100);
+            _islandSave.Click += (s, e) => SaveIslandName();
+            _islandFacts = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Location = new Point(18, 116), Size = new Size(480, 70) };
+            card.Controls.AddRange(new Control[] { title, _islandNameLbl, _islandNameBox, _islandSave, _islandFacts });
+            _islandView.Controls.Add(card);
+        }
+
+        void BuildBackupsView()
+        {
+            _backupsView = new Panel { Dock = DockStyle.Fill, BackColor = Bg, Visible = false };
+            var card = new Panel { BackColor = PanelBg, Location = new Point(28, 24), Size = new Size(520, 170) };
+            card.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, card.ClientRectangle, Border, ButtonBorderStyle.Solid);
+            var title = new Label { Text = "Backups", ForeColor = TextMain, Font = new Font("Segoe UI Semibold", 12f), AutoSize = true, Location = new Point(18, 16) };
+            _backupFacts = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Location = new Point(18, 50), Size = new Size(480, 40) };
+            _islandBackups = FlatButton("Open backups", 18, 100, 140);
+            _islandBackups.Click += (s, e) => ShowBackups();
+            card.Controls.AddRange(new Control[] { title, _backupFacts, _islandBackups });
+            _backupsView.Controls.Add(card);
+        }
+
+        void SaveIslandName()
+        {
+            if (_save == null) { MessageBox.Show(this, "Load a save first.", "Island"); return; }
+            try
+            {
+                string backup = SaveEditor.SetIslandName(_save, _islandNameBox.Text);
+                _save.Refresh();
+                _statusLabel.Text = "Island name saved. Backup: " + System.IO.Path.GetFileName(backup);
+                System.Media.SystemSounds.Asterisk.Play();
+                UpdateIslandTab();
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not save", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
+        void UpdateIslandTab()
+        {
+            if (_islandFacts == null) return;
+            if (_save == null)
+            {
+                _islandFacts.Text = "No save loaded.";
+                _backupFacts.Text = "";
+                return;
+            }
+            _islandNameBox.Text = _save.IslandName;
+            var floors = new HashSet<int>();
+            foreach (var m in _save.Miis) floors.Add(m.Floor);
+            _islandFacts.Text = _save.Miis.Count + " residents on " + floors.Count + " floors\r\n" + _save.Path;
+            try
+            {
+                int n = BackupManager.List(_save.Path).Count;
+                _backupFacts.Text = n + (n == 1 ? " backup" : " backups") + " for this save.";
+            }
+            catch { _backupFacts.Text = ""; }
         }
 
         void ApplySavedBounds()
@@ -567,6 +728,7 @@ namespace TomodachiWindows
         {
             if (_save == null || _selMii < 0 || _selMii >= _save.Miis.Count) { _info.ShowMii(null, null); return; }
             _info.ShowMii(_save, _save.Miis[_selMii]);
+            if (_tab == 1) UpdateIslandTab();
         }
 
         void AfterWrite(string message)
