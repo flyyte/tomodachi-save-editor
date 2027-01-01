@@ -41,6 +41,7 @@ namespace TomodachiWindows
 
         public event Action<string> Saved;
         public event Action RelationshipsRequested;
+        public event Action FoodsRequested;
 
         public MiiPanel()
         {
@@ -125,22 +126,8 @@ namespace TomodachiWindows
             _setCp = FlatButton("Set");
             _setCp.Click += (s, e) => ApplyCatchphrase();
 
-            _likesLbl = SectionLabel("Likes");
-            _likes = new ComboBox[3];
-            for (int i = 0; i < 3; i++)
-            {
-                _likes[i] = new ComboBox
-                {
-                    DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat,
-                    BackColor = Card, ForeColor = TextMain, Font = new Font("Segoe UI", 9f),
-                    DropDownWidth = 260
-                };
-                _likes[i].Items.Add("(empty)");
-                foreach (var n in Foods.Names) _likes[i].Items.Add(n);
-                Controls.Add(_likes[i]);
-            }
-            _applyLikes = FlatButton("Set likes");
-            _applyLikes.Click += (s, e) => ApplyLikes();
+            _applyLikes = FlatButton("Edit foods");
+            _applyLikes.Click += (s, e) => FoodsRequested?.Invoke();
 
             _relationships = FlatButton("Edit relationships");
             _relationships.Click += (s, e) => RelationshipsRequested?.Invoke();
@@ -151,7 +138,7 @@ namespace TomodachiWindows
                 _applyProblem, _clearProblem, _sep2, _lvlLbl, _level, _setLevel, _xpLbl,
                 _moneyLbl, _money, _setMoney, _cpLbl, _catchphrase, _setCp,
                 _fullLbl, _fullness, _setFullness,
-                _likesLbl, _applyLikes, _relationships, _hint
+                _applyLikes, _relationships, _hint
             });
         }
 
@@ -224,18 +211,6 @@ namespace TomodachiWindows
             _item.Value = mii.Target1 == 0xFFFF ? 0 : mii.Target1;
 
             int snapped = (int)Math.Round(mii.Fullness / 10.0) * 10;
-            for (int i = 0; i < 3; i++)
-            {
-                ushort favRaw = save.FavouriteRaw(mii.Slot, i);
-                int pick = 0;
-                if (favRaw != 0xFFFF)
-                {
-                    string name = save.FoodName(favRaw);
-                    int idx = name == null ? -1 : Array.IndexOf(Foods.Names, name);
-                    pick = idx >= 0 ? idx + 1 : 0;
-                }
-                _likes[i].SelectedIndex = pick;
-            }
             _level.Value = Math.Min(99, Math.Max(1, mii.Level));
             _xpLbl.Text = "Experience " + mii.Experience;
             _money.Value = Math.Min(99999, Math.Max(0, mii.Money));
@@ -252,7 +227,7 @@ namespace TomodachiWindows
             _catchphrase.Enabled = canEdit;
             _relationships.Enabled = canEdit;
             _applyLikes.Enabled = canEdit;
-            for (int i = 0; i < 3; i++) _likes[i].Enabled = canEdit;
+
             _hint.Text = !canEdit
                 ? "This save is a different size than the verified EUR/USA save, so it opens read-only."
                 : (mii.HasProblem ? "Targets are optional for most problems." : "");
@@ -351,9 +326,7 @@ namespace TomodachiWindows
             _setFullness.SetBounds(pad + 118, y, 80, 26);
             y += 36;
 
-            _likesLbl.SetBounds(pad, y, w, 16); y += 20;
-            for (int i = 0; i < 3; i++) { _likes[i].SetBounds(pad, y, w, 24); y += 28; }
-            _applyLikes.SetBounds(pad, y, 110, 26); y += 34;
+            _applyLikes.SetBounds(pad, y, 130, 26); y += 34;
 
             _relationships.SetBounds(pad, y, 150, 26); y += 34;
 

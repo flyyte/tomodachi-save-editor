@@ -166,6 +166,29 @@ namespace TomodachiWindows
 
         // ---- simple Mii fields ---------------------------------------------
 
+        // slot offset -> bit in the resident's foods-edited byte at 0x22A6
+        static readonly System.Collections.Generic.Dictionary<int, int> FoodDirtyBits =
+            new System.Collections.Generic.Dictionary<int, int>
+            {
+                { 0x2298, 0 }, { 0x229C, 1 }, { 0x22A0, 2 }, { 0x22A2, 3 }, { 0x22A4, 4 }, { 0x229E, 5 }, { 0x229A, 6 }
+            };
+
+        public static string SetFoods(SaveFile save, int slot, int[] offsets, ushort[] rawFoodIds)
+        {
+            Guard(save);
+            int baseOff = SaveFile.MiiBase + slot * SaveFile.MiiStride;
+            byte dirty = save.Data[baseOff + (0x22A6 - SaveFile.MiiBase)];
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                WriteU16(save, baseOff + (offsets[i] - SaveFile.MiiBase), rawFoodIds[i]);
+                if (rawFoodIds[i] != 0xFFFF) SetFoodDiscovered(save, slot, rawFoodIds[i]);
+                int bit;
+                if (FoodDirtyBits.TryGetValue(offsets[i], out bit)) dirty = (byte)(dirty | (1 << bit));
+            }
+            save.Data[baseOff + (0x22A6 - SaveFile.MiiBase)] = dirty;
+            return Commit(save, "foods");
+        }
+
         public static string SetFavourites(SaveFile save, int slot, ushort[] rawFoodIds)
         {
             Guard(save);

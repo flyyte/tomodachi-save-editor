@@ -28,3 +28,21 @@ The words on the relationship screen ("Fun", "A lot of fun", "Trustworthy") are 
 ## Problem ids
 
 The problem list follows TLSE's table: list entry `i` (0-based, entry 0 is id 0) is stored as `0x100 + i - 1`. Problems whose entry needs a target (food, clothes, hats, another resident) must be written with that target or the game can hang.
+
+## Food slots (per resident)
+
+Seven raw internal food ids, `0xFFFF` = empty. Confirmed against the 03:00 dump: Bozza's and
+Miguel's like slots all read as discovered foods, while the loves/dislikes slots hold real ids
+that are *not* in the eaten bitmask, which is why the game shows `???` for them.
+
+| Offset | Meaning |
+| --- | --- |
+| +0x2298 | Really loves |
+| +0x229C | Loves |
+| +0x22A0 | Like 1 |
+| +0x22A2 | Like 2 |
+| +0x22A4 | Like 3 |
+| +0x229E | Dislikes |
+| +0x229A | Really dislikes |
+| +0x22A6 | foods-edited bitmask (bit 0 = really loves, 1 = loves, 2-4 = likes, 5 = dislikes, 6 = really dislikes) |
+| +0x1F30 | eaten/discovered bitmask, 32 bytes |

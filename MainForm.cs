@@ -143,6 +143,7 @@ namespace TomodachiWindows
             _info = new MiiPanel { Dock = DockStyle.Right, Width = InfoWidth, BackColor = PanelBg };
             _info.Saved += AfterWrite;
             _info.RelationshipsRequested += ShowRelationships;
+            _info.FoodsRequested += ShowFoods;
 
             Controls.Add(_grid);
             Controls.Add(_info);
@@ -566,6 +567,16 @@ namespace TomodachiWindows
             _warningLabel.Visible = false;
             _grid.Invalidate();
             ShowSelected();
+        }
+
+        void ShowFoods()
+        {
+            if (_save == null || _selMii < 0 || _selMii >= _save.Miis.Count) return;
+            using (var dlg = new FoodForm(_save, _save.Miis[_selMii]))
+            {
+                dlg.Saved += AfterWrite;
+                dlg.ShowDialog(this);
+            }
         }
 
         void ShowRelationships()
