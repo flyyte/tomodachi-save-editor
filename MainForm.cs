@@ -48,7 +48,7 @@ namespace TomodachiWindows
 
         Label _titleLabel, _pathLabel, _statusLabel, _warningLabel;
         Panel _top;
-        Button _openBtn, _reloadBtn;
+        Button _openBtn, _reloadBtn, _backupBtn;
         BufferedPanel _grid, _info;
         System.Windows.Forms.Timer _watch;
         const int RoomsPerFloor = SaveFile.RoomsPerFloor;
@@ -89,7 +89,9 @@ namespace TomodachiWindows
             _openBtn.Click += (s, e) => PickFile();
             _reloadBtn = FlatButton("Reload", 0, 14, 76);
             _reloadBtn.Click += (s, e) => { if (_save != null) LoadPath(_save.Path); };
-            _top.Controls.AddRange(new Control[] { _titleLabel, _pathLabel, _openBtn, _reloadBtn });
+            _backupBtn = FlatButton("Backups", 0, 14, 88);
+            _backupBtn.Click += (s, e) => ShowBackups();
+            _top.Controls.AddRange(new Control[] { _titleLabel, _pathLabel, _openBtn, _reloadBtn, _backupBtn });
 
             _warningLabel = new Label
             {
@@ -128,9 +130,10 @@ namespace TomodachiWindows
             int right = _top.ClientSize.Width - pad;
             _reloadBtn.Location = new Point(right - _reloadBtn.Width, 14);
             _openBtn.Location = new Point(_reloadBtn.Left - 8 - _openBtn.Width, 14);
+            _backupBtn.Location = new Point(_openBtn.Left - 8 - _backupBtn.Width, 14);
             int x = _titleLabel.Right + 18;
             _pathLabel.Location = new Point(x, 19);
-            _pathLabel.Width = Math.Max(40, _openBtn.Left - 12 - x);
+            _pathLabel.Width = Math.Max(40, _backupBtn.Left - 12 - x);
         }
 
         Button FlatButton(string text, int x, int y, int w)
@@ -144,6 +147,20 @@ namespace TomodachiWindows
             b.FlatAppearance.BorderColor = Border;
             b.FlatAppearance.MouseOverBackColor = Border;
             return b;
+        }
+
+        void ShowBackups()
+        {
+            if (_save == null)
+            {
+                MessageBox.Show(this, "Load a save first.", "Backups", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            using (var dlg = new BackupForm(_save.Path))
+            {
+                dlg.Restored += () => LoadPath(_save.Path);
+                dlg.ShowDialog(this);
+            }
         }
 
         void AutoLoad()
