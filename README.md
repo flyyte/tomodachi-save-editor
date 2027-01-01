@@ -4,7 +4,7 @@ A small Windows app for inspecting and editing **Tomodachi Life** (3DS) save fil
 
 Clean, fast, single executable. No install, no Python, no spreadsheets.
 
-## What it does today (v0.5)
+## What it does today (v0.7)
 
 - Finds `savedataArc.txt` automatically under `%APPDATA%\Azahar`, or open one by hand
 - Apartment view: 13 floors x 8 rooms, residents placed using the save's own floor/room tables
@@ -15,6 +15,7 @@ Clean, fast, single executable. No install, no Python, no spreadsheets.
 - Double-buffered drawing: no flicker on hover or resize
 - **Editing** for the selected resident: set or clear their problem (with the other Mii or the item id it needs), change their fullness, and edit how they feel about every other resident (friendship value and relationship type, one direction at a time)
 - Every edit takes a backup first, then rewrites the save in one step; if the save changed on disk since it was loaded the app refuses and asks for a reload
+- **Island > Clear time-travel penalty**: changing the console clock makes Tomodachi Life stop restocking shops, taking fountain donations and showing seasonal items until a new day passes. This clears the flag that holds the penalty (and resets the StreetPass/SpotPass flag), with a backup first.
 - **Backups**: a timestamped copy of the save before anything is written, plus a Backups window that lists them and can put any of them back (the current save is copied aside first, so a restore can be undone too)
 
 Next: apartment moves (once the location table is confirmed against a full save dump), then items, island data and money.

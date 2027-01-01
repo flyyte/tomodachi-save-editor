@@ -87,6 +87,32 @@ namespace TomodachiWindows
             return Commit(save, "move-apartment");
         }
 
+        // ---- island --------------------------------------------------------
+
+        // Time-travel penalty block (EUR/USA). Byte 0 keeps the "babies allowed" flag
+        // the save already has; the reference patch (TomoEditor, C#) clears the
+        // streetpass/spotpass flag at +1 and sets +14 to 2.
+        public const int TimePenaltyBlock = 0x1E4C70;
+
+        public static string ClearTimePenalty(SaveFile save)
+        {
+            Guard(save);
+            int off = TimePenaltyBlock;
+            if (off + 15 >= save.Data.Length)
+                throw new InvalidOperationException("This save does not have the time penalty block.");
+
+            save.Data[off + 1] = 0;
+            save.Data[off + 14] = 2;
+            return Commit(save, "clear-time-penalty");
+        }
+
+        public static string TimePenaltyState(SaveFile save)
+        {
+            int off = TimePenaltyBlock;
+            if (save == null || off + 15 >= save.Data.Length) return "unknown";
+            return "flag " + save.Data[off + 1] + ", byte " + save.Data[off + 14];
+        }
+
         // ---- relationships -------------------------------------------------
 
         public static string SetRelationship(SaveFile save, int from, int to, int value, int type)
