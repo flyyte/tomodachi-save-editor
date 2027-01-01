@@ -30,12 +30,13 @@ namespace TomodachiWindows
         readonly HashSet<ushort> _unsafe = new HashSet<ushort>();
 
         Label _name, _sub, _hint;
-        Label _problemLbl, _targetLbl, _itemLbl, _fullLbl, _lvlLbl, _likesLbl, _moneyLbl, _xpLbl;
+        Label _problemLbl, _targetLbl, _itemLbl, _fullLbl, _lvlLbl, _likesLbl, _moneyLbl, _xpLbl, _cpLbl;
         ComboBox[] _likes;
         Button _applyLikes;
         ComboBox _problem, _target;
         NumericUpDown _item, _fullness, _level, _money;
-        Button _applyProblem, _clearProblem, _setFullness, _relationships, _setLevel, _setMoney;
+        TextBox _catchphrase;
+        Button _applyProblem, _clearProblem, _setFullness, _relationships, _setLevel, _setMoney, _setCp;
         Panel _sep1, _sep2;
 
         public event Action<string> Saved;
@@ -115,6 +116,15 @@ namespace TomodachiWindows
             _setMoney = FlatButton("Set");
             _setMoney.Click += (s, e) => ApplyMoney();
 
+            _cpLbl = SectionLabel("Catchphrase");
+            _catchphrase = new TextBox
+            {
+                BackColor = Card, ForeColor = TextMain, BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Segoe UI", 9f), MaxLength = 16
+            };
+            _setCp = FlatButton("Set");
+            _setCp.Click += (s, e) => ApplyCatchphrase();
+
             _likesLbl = SectionLabel("Likes");
             _likes = new ComboBox[3];
             for (int i = 0; i < 3; i++)
@@ -139,7 +149,8 @@ namespace TomodachiWindows
             {
                 _name, _sub, _sep1, _problemLbl, _problem, _targetLbl, _target, _itemLbl, _item,
                 _applyProblem, _clearProblem, _sep2, _lvlLbl, _level, _setLevel, _xpLbl,
-                _moneyLbl, _money, _setMoney, _fullLbl, _fullness, _setFullness,
+                _moneyLbl, _money, _setMoney, _cpLbl, _catchphrase, _setCp,
+                _fullLbl, _fullness, _setFullness,
                 _likesLbl, _applyLikes, _relationships, _hint
             });
         }
@@ -228,6 +239,7 @@ namespace TomodachiWindows
             _level.Value = Math.Min(99, Math.Max(1, mii.Level));
             _xpLbl.Text = "Experience " + mii.Experience;
             _money.Value = Math.Min(99999, Math.Max(0, mii.Money));
+            _catchphrase.Text = mii.Catchphrase;
             _fullness.Value = Math.Min(120, Math.Max(0, snapped));
 
             bool canEdit = save.KnownLayout;
@@ -236,6 +248,8 @@ namespace TomodachiWindows
             _setFullness.Enabled = canEdit;
             _setLevel.Enabled = canEdit;
             _setMoney.Enabled = canEdit;
+            _setCp.Enabled = canEdit;
+            _catchphrase.Enabled = canEdit;
             _relationships.Enabled = canEdit;
             _applyLikes.Enabled = canEdit;
             for (int i = 0; i < 3; i++) _likes[i].Enabled = canEdit;
@@ -322,6 +336,11 @@ namespace TomodachiWindows
             _moneyLbl.SetBounds(pad, y, w, 16); y += 20;
             _money.SetBounds(pad, y, 130, 24);
             _setMoney.SetBounds(pad + 138, y, 80, 26);
+            y += 36;
+
+            _cpLbl.SetBounds(pad, y, w, 16); y += 20;
+            _catchphrase.SetBounds(pad, y, w - 88, 24);
+            _setCp.SetBounds(pad + w - 80, y, 80, 26);
             y += 36;
 
             _fullLbl.SetBounds(pad, y, w, 16); y += 20;
@@ -437,6 +456,20 @@ namespace TomodachiWindows
                     ids[i] = _likes[i].SelectedIndex <= 0 ? (ushort)0xFFFF : Foods.RawIds[_likes[i].SelectedIndex - 1];
                 string backup = SaveEditor.SetFavourites(_save, _mii.Slot, ids);
                 Report("Likes saved. Backup: " + System.IO.Path.GetFileName(backup));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Could not save", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        void ApplyCatchphrase()
+        {
+            if (_save == null || _mii == null) return;
+            try
+            {
+                string backup = SaveEditor.SetCatchphrase(_save, _mii.Slot, _catchphrase.Text);
+                Report("Catchphrase saved. Backup: " + System.IO.Path.GetFileName(backup));
             }
             catch (Exception ex)
             {

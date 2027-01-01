@@ -183,6 +183,21 @@ namespace TomodachiWindows
             return Commit(save, "level");
         }
 
+        public static string SetCatchphrase(SaveFile save, int slot, string text)
+        {
+            Guard(save);
+            string t = (text ?? "").Trim();
+            if (t.Length > SaveFile.CatchphraseChars) t = t.Substring(0, SaveFile.CatchphraseChars);
+            int off = SaveFile.MiiBase + slot * SaveFile.MiiStride + (SaveFile.CatchphraseOffset - SaveFile.MiiBase);
+            for (int k = 0; k < SaveFile.CatchphraseChars; k++)
+            {
+                ushort ch = k < t.Length ? (ushort)t[k] : (ushort)0;
+                save.Data[off + k * 2] = (byte)(ch & 0xFF);
+                save.Data[off + k * 2 + 1] = (byte)(ch >> 8);
+            }
+            return Commit(save, "catchphrase");
+        }
+
         public static string SetMoney(SaveFile save, int slot, int amount)
         {
             Guard(save);

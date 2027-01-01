@@ -13,6 +13,7 @@ namespace TomodachiWindows
         public int Level;
         public int Experience;
         public int Money;
+        public string Catchphrase = "";
         public ushort ProblemId;
         public ushort ProblemState;
         public ushort Target1;
@@ -45,6 +46,8 @@ namespace TomodachiWindows
         public const int LevelOffset = 0x2B3;
         public const int ExperienceOffset = 0x2B2;
         public const int MoneyOffset = 0x1F28;
+        public const int CatchphraseOffset = 0x1D20;
+        public const int CatchphraseChars = 16;
         public const int ProblemBase = 0x29AC0;
         public const int ProblemStride = 0x100;
         public const int FloorTable = 0x1E4C20;
@@ -98,6 +101,18 @@ namespace TomodachiWindows
                 if (lvl < Data.Length) m.Level = Data[lvl];
                 int exp = rec + ExperienceOffset;
                 if (exp < Data.Length) m.Experience = Data[exp];
+                int cp = rec + (CatchphraseOffset - MiiBase);
+                if (cp + CatchphraseChars * 2 <= Data.Length)
+                {
+                    var sb = new System.Text.StringBuilder();
+                    for (int k = 0; k < CatchphraseChars; k++)
+                    {
+                        char c = (char)BitConverter.ToUInt16(Data, cp + k * 2);
+                        if (c == 0) break;
+                        sb.Append(c);
+                    }
+                    m.Catchphrase = sb.ToString();
+                }
                 int money = MoneyOffset + i * MiiStride;
                 if (money + 4 <= Data.Length) m.Money = BitConverter.ToInt32(Data, money);
                 int pr = ProblemBase + i * ProblemStride;
