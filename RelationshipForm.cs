@@ -14,10 +14,18 @@ namespace TomodachiWindows
         static readonly Color TextMain = Color.FromArgb(228, 228, 231);
         static readonly Color TextDim = Color.FromArgb(130, 130, 140);
 
-        public static readonly string[] TypeNames =
+        // Only labels confirmed against a real island are named. Everything else shows
+        // the raw code, because writing a wrong label would misdescribe a real relationship.
+        public static string TypeText(int t)
         {
-            "Unknown", "Friend", "Ex", "Ex-spouse", "Parent", "Sibling", "Friend in conflict"
-        };
+            switch (t)
+            {
+                case 0: return "None";
+                case 1: return "Friend";
+                case 4: return "Married";
+                default: return "Type " + t;
+            }
+        }
 
         readonly SaveFile _save;
         readonly MiiInfo _mii;
@@ -55,7 +63,7 @@ namespace TomodachiWindows
             };
             var sub = new Label
             {
-                Text = "One way only. The other Mii's side is edited from their own entry.",
+                Text = "Read-only for now. One way only: this is how they feel about each other resident.",
                 ForeColor = TextDim, AutoSize = true, Font = new Font("Segoe UI", 8.5f), Location = new Point(16, 36)
             };
             head.Controls.AddRange(new Control[] { title, sub });
@@ -70,37 +78,20 @@ namespace TomodachiWindows
             _list.Columns.Add("Resident", 220);
             _list.Columns.Add("Value", 90);
             _list.Columns.Add("Type", 200);
-            _list.SelectedIndexChanged += (s, e) => LoadSelected();
 
             var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 12, 16, 0) };
             body.Controls.Add(_list);
 
-            var bar = new Panel { Dock = DockStyle.Bottom, Height = 62, BackColor = PanelBg };
-            var valueLbl = new Label { Text = "Value", ForeColor = TextDim, AutoSize = true, Location = new Point(16, 20) };
-            _value = new NumericUpDown
+            var bar = new Panel { Dock = DockStyle.Bottom, Height = 56, BackColor = PanelBg };
+            var note = new Label
             {
-                Minimum = 0, Maximum = 255, Location = new Point(58, 18), Width = 70,
-                BackColor = Card, ForeColor = TextMain, BorderStyle = BorderStyle.FixedSingle,
-                Font = new Font("Segoe UI", 9f)
+                Text = "Editing relationships is off until the type codes are confirmed.",
+                ForeColor = TextDim, AutoSize = true, Font = new Font("Segoe UI", 8.5f), Location = new Point(16, 20)
             };
-            var typeLbl = new Label { Text = "Type", ForeColor = TextDim, AutoSize = true, Location = new Point(140, 20) };
-            _type = new ComboBox
-            {
-                DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat,
-                Location = new Point(180, 18), Width = 160, BackColor = Card, ForeColor = TextMain,
-                Font = new Font("Segoe UI", 9f)
-            };
-            _type.Items.AddRange(TypeNames);
-            _apply = FlatButton("Apply", 0, 17, 88);
-            _apply.Click += (s, e) => Apply();
-            var close = FlatButton("Close", 0, 17, 84);
+            var close = FlatButton("Close", 0, 14, 84);
             close.Click += (s, e) => Close();
-            bar.Controls.AddRange(new Control[] { valueLbl, _value, typeLbl, _type, _apply, close });
-            bar.Resize += (s, e) =>
-            {
-                close.Location = new Point(bar.ClientSize.Width - 16 - close.Width, 17);
-                _apply.Location = new Point(close.Left - 8 - _apply.Width, 17);
-            };
+            bar.Controls.AddRange(new Control[] { note, close });
+            bar.Resize += (s, e) => close.Location = new Point(bar.ClientSize.Width - 16 - close.Width, 14);
 
             Controls.Add(body);
             Controls.Add(bar);
@@ -118,12 +109,6 @@ namespace TomodachiWindows
             b.FlatAppearance.BorderColor = Border;
             b.FlatAppearance.MouseOverBackColor = Border;
             return b;
-        }
-
-        static string TypeText(int t)
-        {
-            if (t >= 0 && t < TypeNames.Length) return TypeNames[t];
-            return "Other (" + t + ")";
         }
 
         void Reload()
@@ -145,41 +130,7 @@ namespace TomodachiWindows
                 int idx = Math.Min(keep, _list.Items.Count - 1);
                 _list.Items[idx].Selected = true;
             }
-            LoadSelected();
         }
 
-        void LoadSelected()
-        {
-            if (_list.SelectedItems.Count == 0) return;
-            var other = (MiiInfo)_list.SelectedItems[0].Tag;
-            _value.Value = Math.Min(255, _save.RelationshipValue(_mii.Slot, other.Slot));
-            int t = _save.RelationshipType(_mii.Slot, other.Slot);
-            if (t >= 0 && t < TypeNames.Length) _type.SelectedIndex = t;
-            else
-            {
-                _type.Items.Clear();
-                _type.Items.AddRange(TypeNames);
-                _type.Items.Add("Other (" + t + ")");
-                _type.SelectedIndex = _type.Items.Count - 1;
-            }
-        }
-
-        void Apply()
-        {
-            if (_list.SelectedItems.Count == 0) return;
-            var other = (MiiInfo)_list.SelectedItems[0].Tag;
-            int type = _type.SelectedIndex;
-            if (type >= TypeNames.Length) type = _save.RelationshipType(_mii.Slot, other.Slot);
-            try
-            {
-                string backup = SaveEditor.SetRelationship(_save, _mii.Slot, other.Slot, (int)_value.Value, type);
-                Saved?.Invoke("Saved. Backup: " + System.IO.Path.GetFileName(backup));
-                Reload();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, ex.Message, "Could not save", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-        }
     }
 }
