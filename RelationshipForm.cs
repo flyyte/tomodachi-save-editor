@@ -76,8 +76,7 @@ namespace TomodachiWindows
             };
             _list.Columns.Add("Resident", 220);
             _list.Columns.Add("Value", 90);
-            _list.Columns.Add("Type", 170);
-            _list.Columns.Add("In game", 150);
+            _list.Columns.Add("Type", 200);
             _list.SelectedIndexChanged += (s, e) => LoadSelected();
 
             var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 12, 16, 0) };
@@ -150,8 +149,6 @@ namespace TomodachiWindows
                 var row = new ListViewItem(other.Name) { Tag = other };
                 row.SubItems.Add(_save.RelationshipValue(_mii.Slot, other.Slot).ToString());
                 row.SubItems.Add(TypeText(_save.RelationshipType(_mii.Slot, other.Slot)));
-                row.SubItems.Add(StatusWord(_save.RelationshipType(_mii.Slot, other.Slot),
-                                            _save.RelationshipValue(_mii.Slot, other.Slot)));
                 _list.Items.Add(row);
             }
             _list.EndUpdate();
