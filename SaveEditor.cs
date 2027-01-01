@@ -241,6 +241,29 @@ namespace TomodachiWindows
             return Commit(save, "level");
         }
 
+        /// <summary>
+        /// Writes the catchphrase, the four mood phrases and their five gesture bytes in one go.
+        /// Each phrase slot is a 32-byte field (16 UTF-16 characters), zero-filled before writing.
+        /// </summary>
+        public static string SetPhrases(SaveFile save, int slot, string[] phrases, byte[] gestures)
+        {
+            Guard(save);
+            int rec = SaveFile.MiiBase + slot * SaveFile.MiiStride;
+            int[] slots = new int[5];
+            slots[0] = rec + (SaveFile.CatchphraseOffset - SaveFile.MiiBase);
+            for (int k = 0; k < 4; k++) slots[k + 1] = rec + (SaveFile.MoodPhraseBase - SaveFile.MiiBase) + k * SaveFile.MoodPhraseStep;
+            for (int k = 0; k < 5; k++)
+            {
+                string t = phrases[k] ?? "";
+                if (t.Length > SaveFile.CatchphraseChars) t = t.Substring(0, SaveFile.CatchphraseChars);
+                for (int c = 0; c < SaveFile.CatchphraseChars; c++)
+                    WriteU16(save, slots[k] + c * 2, c < t.Length ? (ushort)t[c] : (ushort)0);
+            }
+            int gb = rec + (SaveFile.GestureBase - SaveFile.MiiBase);
+            for (int k = 0; k < 5; k++) save.Data[gb + k] = gestures[k];
+            return Commit(save, "phrases");
+        }
+
         public static string SetCatchphrase(SaveFile save, int slot, string text)
         {
             Guard(save);

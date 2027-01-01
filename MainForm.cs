@@ -144,6 +144,7 @@ namespace TomodachiWindows
             _info.Saved += AfterWrite;
             _info.RelationshipsRequested += ShowRelationships;
             _info.FoodsRequested += ShowFoods;
+            _info.PhrasesRequested += ShowPhrases;
 
             Controls.Add(_grid);
             Controls.Add(_info);
@@ -567,6 +568,17 @@ namespace TomodachiWindows
             _warningLabel.Visible = false;
             _grid.Invalidate();
             ShowSelected();
+        }
+
+        void ShowPhrases()
+        {
+            if (_save == null || _selMii < 0 || _selMii >= _save.Miis.Count) return;
+            using (var dlg = new PhrasesForm(_save, _save.Miis[_selMii]))
+            {
+                dlg.Saved += AfterWrite;
+                dlg.ShowDialog(this);
+                ShowSelected();
+            }
         }
 
         void ShowFoods()

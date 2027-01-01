@@ -46,3 +46,21 @@ that are *not* in the eaten bitmask, which is why the game shows `???` for them.
 | +0x229A | Really dislikes |
 | +0x22A6 | foods-edited bitmask (bit 0 = really loves, 1 = loves, 2-4 = likes, 5 = dislikes, 6 = really dislikes) |
 | +0x1F30 | eaten/discovered bitmask, 32 bytes |
+
+## Phrases and gestures (per resident)
+
+Five phrase slots of 32 bytes each (16 UTF-16 characters, zero padded), plus one gesture byte
+for each. Verified against the 03:00 dump: Rec, Flyte, Matt and Bozza all have phrases set in
+the slots below.
+
+| Offset | Meaning |
+| --- | --- |
+| +0x1D20 | Catchphrase |
+| +0x1DC4 | Happy phrase |
+| +0x1DE6 | Mad phrase |
+| +0x1E08 | Sad phrase |
+| +0x1E2A | Worried phrase |
+| +0x1F16 | Gesture for the catchphrase |
+| +0x1F17..+0x1F1A | Gestures for happy, mad, sad, worried |
+
+Gesture bytes read 0 for "no gesture" and 1..9 for the nine gestures in the game's own order.

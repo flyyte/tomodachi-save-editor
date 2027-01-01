@@ -14,6 +14,8 @@ namespace TomodachiWindows
         public int Experience;
         public int Money;
         public string Catchphrase = "";
+        public string[] MoodPhrases = new string[4];   // happy, mad, sad, worried
+        public byte[] Gestures = new byte[5];          // catchphrase, happy, mad, sad, worried
         public ushort ProblemId;
         public ushort ProblemState;
         public ushort Target1;
@@ -48,6 +50,9 @@ namespace TomodachiWindows
         public const int MoneyOffset = 0x1F28;
         public const int CatchphraseOffset = 0x1D20;
         public const int CatchphraseChars = 16;
+        public const int MoodPhraseBase = 0x1DC4;      // happy, then 0x22 apart: mad, sad, worried
+        public const int MoodPhraseStep = 0x22;
+        public const int GestureBase = 0x1F16;         // 5 bytes: catchphrase + four moods
         public const int ProblemBase = 0x29AC0;
         public const int ProblemStride = 0x100;
         public const int FloorTable = 0x1E4C20;
@@ -113,6 +118,21 @@ namespace TomodachiWindows
                     }
                     m.Catchphrase = sb.ToString();
                 }
+                for (int k = 0; k < 4; k++)
+                {
+                    int mo = rec + (MoodPhraseBase - MiiBase) + k * MoodPhraseStep;
+                    if (mo + CatchphraseChars * 2 > Data.Length) break;
+                    var sb2 = new System.Text.StringBuilder();
+                    for (int c = 0; c < CatchphraseChars; c++)
+                    {
+                        char ch = (char)BitConverter.ToUInt16(Data, mo + c * 2);
+                        if (ch == 0) break;
+                        sb2.Append(ch);
+                    }
+                    m.MoodPhrases[k] = sb2.ToString();
+                }
+                int gb = rec + (GestureBase - MiiBase);
+                if (gb + 5 <= Data.Length) for (int k = 0; k < 5; k++) m.Gestures[k] = Data[gb + k];
                 int money = MoneyOffset + i * MiiStride;
                 if (money + 4 <= Data.Length) m.Money = BitConverter.ToInt32(Data, money);
                 int pr = ProblemBase + i * ProblemStride;
