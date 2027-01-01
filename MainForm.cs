@@ -81,7 +81,7 @@ namespace TomodachiWindows
             _watch.Start();
             Shown += (s, e) =>
             {
-                RestoreBounds();
+                ApplySavedBounds();
                 AutoLoad();
             };
             FormClosing += (s, e) => SaveBounds();
@@ -151,7 +151,7 @@ namespace TomodachiWindows
             Controls.Add(_top);
         }
 
-        void RestoreBounds()
+        void ApplySavedBounds()
         {
             var raw = AppSettings.WindowBounds;
             if (string.IsNullOrEmpty(raw)) return;
