@@ -229,7 +229,9 @@ namespace TomodachiWindows
 
             _hint.Text = !canEdit
                 ? "This save is a different size than the verified EUR/USA save, so it opens read-only."
-                : (mii.HasProblem ? "Targets are optional for most problems." : "");
+                : mii.IsStateEntry
+                    ? mii.StateText + " - that is the game's own record of what they are doing, so the editor leaves it alone."
+                    : (mii.HasProblem ? "Targets are optional for most problems." : "");
             _problemLbl.Text = "Problem";
             UpdateTargetVisibility();
             LayoutAll();
@@ -350,6 +352,14 @@ namespace TomodachiWindows
             try
             {
                 ushort id = SelectedProblemId();
+                if (id == 0 && _mii.IsStateEntry)
+                {
+                    MessageBox.Show(this,
+                        "This resident is not showing a problem, they are " + _mii.StateText + ".\n" +
+                        "Clearing would wipe that, so pick an actual problem if you want to replace it.",
+                        "Nothing to clear", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
                 ushort t1 = 0xFFFF, t2 = 0xFFFF;
                 if (id == 0)
                 {

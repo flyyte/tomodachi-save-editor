@@ -131,7 +131,8 @@ namespace TomodachiWindows
             foreach (var m in save.Miis)
             {
                 int block = SaveFile.ProblemBase + m.Slot * SaveFile.ProblemStride;
-                if (BitConverter.ToUInt16(save.Data, block) == 0) continue;
+                ushort existing = BitConverter.ToUInt16(save.Data, block);
+                if (existing == 0 || existing > 0x190) continue;   // leave activity states alone
                 WriteU16(save, block, 0);
                 WriteU16(save, block + 4, 0xFFFF);
                 WriteU16(save, block + 6, 0xFFFF);
@@ -154,6 +155,7 @@ namespace TomodachiWindows
             int at = 0;
             foreach (var m in save.Miis)
             {
+                if (m.IsStateEntry) continue;   // never stomp what the game has them doing
                 int block = SaveFile.ProblemBase + m.Slot * SaveFile.ProblemStride;
                 ushort id;
                 ushort t1 = 0xFFFF;

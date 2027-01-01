@@ -85,3 +85,16 @@ Phony index 3 -> 104, Dyle index 8 -> 201, Charlie index 9 -> 202.
 The two 100-byte tables at `0x1E4C20` and `0x1E4C78` are **not** the apartment assignment -
 using them put Phony in 304 and Charlie in 208. They are only used now as part of the
 "is this our layout" size check.
+
+## Problem ids above 0x190 are not problems
+
+The problem block holds `id, state, target1, target2` and a deadline eight bytes before it.
+Ids 0x100..0x190 are the game's interaction list. Anything above that - seen as 0x236 and
+0x244 on Miguel - is the game's record of what the resident is doing:
+
+* the id changes on its own between saves with no editing (0x244 at 22:37, 0x236 at 03:00);
+* the state word is 0x0C01 instead of 0x0C00 for every real problem;
+* the resident's emotion byte (0x1F2C) stays 0, while residents with real problems read 1.
+
+The editor shows these as "Away / busy (0xNNN)", gives them no problem dot, does not count
+them as problems, never clears them, and random problems skip those residents.

@@ -24,13 +24,23 @@ namespace TomodachiWindows
         public int Room;    // 1..8 within the floor
         public int ApartmentIndex;
 
-        public bool HasProblem => ProblemId >= 0x100;
+        /// <summary>
+        /// Anything above 0x190 is not a problem: it is the game's own record of what the
+        /// resident is doing (out, busy). The game's emotion flag stays neutral for these and
+        /// the id changes on its own between saves, so the editor leaves them alone.
+        /// </summary>
+        public bool IsStateEntry => ProblemId > 0x190;
+
+        public bool HasProblem => ProblemId >= 0x100 && !IsStateEntry;
+
+        public string StateText => IsStateEntry ? "Away / busy (0x" + ProblemId.ToString("X") + ")" : "";
         public int Apartment => Floor * 100 + Room;
 
         public string ProblemName
         {
             get
             {
+                if (IsStateEntry) return StateText;
                 if (!HasProblem) return "none";
                 int idx = ProblemId - 0x100 + 1;
                 if (idx >= 0 && idx < Problems.Names.Length) return Problems.Names[idx];
