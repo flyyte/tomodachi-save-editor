@@ -154,7 +154,12 @@ namespace TomodachiWindows
             _problem.Items.Clear();
             _problem.Items.Add("None");
             _ids.Clear();
-            for (int i = 0; i < _offered.Count; i++) { _ids.Add(_offered[i].Key); _problem.Items.Add(_offered[i].Value); }
+            for (int i = 0; i < _offered.Count; i++)
+            {
+                _ids.Add(_offered[i].Key);
+                bool isCurrent = mii.HasProblem && _offered[i].Key == mii.ProblemId;
+                _problem.Items.Add(ProblemText.Resolve(_offered[i].Value, save, isCurrent ? mii : null));
+            }
             int at = mii.HasProblem ? _ids.IndexOf(mii.ProblemId) : -1;
             if (mii.HasProblem && at < 0)
             {
