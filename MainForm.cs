@@ -104,6 +104,11 @@ namespace TomodachiWindows
             _backupBtn.Click += (s, e) => ShowBackups();
             _allBtn = FlatButton("All residents", 0, 14, 108);
             _allBtn.Click += (s, e) => ShowAllMenu();
+            var tips = new ToolTip { AutoPopDelay = 8000, InitialDelay = 400 };
+            tips.SetToolTip(_openBtn, "Open a savedataArc.txt from another folder");
+            tips.SetToolTip(_reloadBtn, "Read the save from disk again");
+            tips.SetToolTip(_backupBtn, "Copies this app made before every change - restore any of them");
+            tips.SetToolTip(_allBtn, "Clear every problem, or give everyone a random one");
             _top.Controls.AddRange(new Control[] { _titleLabel, _pathLabel, _openBtn, _reloadBtn, _backupBtn, _allBtn });
 
             _warningLabel = new Label
@@ -268,7 +273,8 @@ namespace TomodachiWindows
         void AutoLoad()
         {
             LayoutTop();
-            var found = SaveLocator.Find();
+            string last = AppSettings.LastSavePath;
+            var found = (last != null && System.IO.File.Exists(last)) ? last : SaveLocator.Find();
             if (found != null) LoadPath(found);
             else
             {
@@ -293,6 +299,7 @@ namespace TomodachiWindows
             try
             {
                 _save = SaveFile.Load(path);
+                AppSettings.LastSavePath = path;
                 _selMii = _save.Miis.Count > 0 ? 0 : -1;
                 if (_selMii >= 0) { _selFloor = _save.Miis[0].Floor; _selRoom = _save.Miis[0].Room; }
                 _pathLabel.Text = path;
