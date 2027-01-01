@@ -45,12 +45,15 @@ namespace TomodachiWindows
         SaveFile _save;
         int _selFloor, _selRoom, _selMii = -1;
         int _hoverFloor = -1, _hoverRoom = -1;
+        float _pulse;                       // 0..1, fades the selection highlight in
+        System.Windows.Forms.Timer _pulseTimer;
 
         Label _titleLabel, _pathLabel, _statusLabel, _warningLabel;
         Panel _top;
         Button _openBtn, _reloadBtn, _backupBtn, _allBtn;
         BufferedPanel _grid;
         MiiPanel _info;
+        Panel _empty;
         System.Windows.Forms.Timer _watch;
         const int RoomsPerFloor = SaveFile.RoomsPerFloor;
 
@@ -66,6 +69,13 @@ namespace TomodachiWindows
             StartPosition = FormStartPosition.CenterScreen;
             BuildChrome();
             Resize += (s, e) => LayoutTop();
+            _pulseTimer = new System.Windows.Forms.Timer { Interval = 16 };
+            _pulseTimer.Tick += (s, e) =>
+            {
+                _pulse = Math.Min(1f, _pulse + 0.12f);
+                _grid.Invalidate();
+                if (_pulse >= 1f) _pulseTimer.Stop();
+            };
             _watch = new System.Windows.Forms.Timer { Interval = 1500 };
             _watch.Tick += (s, e) => { if (_save != null) _warningLabel.Visible = _save.ChangedOnDisk(); };
             _watch.Start();
@@ -111,6 +121,7 @@ namespace TomodachiWindows
             };
 
             _grid = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Bg };
+            BuildEmptyState();
             _grid.Paint += GridPaint;
             _grid.MouseMove += GridMouseMove;
             _grid.MouseLeave += (s, e) => { _hoverFloor = -1; _hoverRoom = -1; _grid.Invalidate(); };
@@ -125,6 +136,40 @@ namespace TomodachiWindows
             Controls.Add(_statusLabel);
             Controls.Add(_warningLabel);
             Controls.Add(_top);
+        }
+
+        void BuildEmptyState()
+        {
+            _empty = new Panel { Dock = DockStyle.Fill, BackColor = Bg, Visible = false };
+            var title = new Label
+            {
+                Text = "Tomodachi Life save editor", ForeColor = TextMain, AutoSize = false,
+                Font = new Font("Segoe UI Semibold", 16f), Height = 34, TextAlign = ContentAlignment.MiddleCenter
+            };
+            var body = new Label
+            {
+                Text = "Your save is normally at %APPDATA%\\Azahar, in a folder called savedataArc.txt.\n" +
+                       "Pick that file, or let the app look again.",
+                ForeColor = TextDim, AutoSize = false, Height = 52, TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 9.5f)
+            };
+            var find = FlatButton("Look again", 0, 0, 120);
+            find.Click += (s, e) => AutoLoad();
+            var browse = FlatButton("Open a save file", 0, 0, 140);
+            browse.Click += (s, e) => PickFile();
+
+            _empty.Controls.AddRange(new Control[] { title, body, find, browse });
+            _empty.Resize += (s, e) =>
+            {
+                int w = Math.Min(520, _empty.ClientSize.Width - 40);
+                int x = (_empty.ClientSize.Width - w) / 2;
+                int y = Math.Max(40, _empty.ClientSize.Height / 2 - 90);
+                title.SetBounds(x, y, w, 34);
+                body.SetBounds(x, y + 40, w, 52);
+                find.SetBounds(x + w / 2 - 136, y + 108, 120, 30);
+                browse.SetBounds(x + w / 2 + 16, y + 108, 140, 30);
+            };
+            _grid.Controls.Add(_empty);
         }
 
         void LayoutTop()
@@ -227,8 +272,9 @@ namespace TomodachiWindows
             if (found != null) LoadPath(found);
             else
             {
-                _statusLabel.Text = "No save found. Use Open save.";
-                PickFile();
+                _statusLabel.Text = "No save loaded yet.";
+                _empty.Visible = true;
+                _empty.BringToFront();
             }
         }
 
@@ -250,8 +296,9 @@ namespace TomodachiWindows
                 _selMii = _save.Miis.Count > 0 ? 0 : -1;
                 if (_selMii >= 0) { _selFloor = _save.Miis[0].Floor; _selRoom = _save.Miis[0].Room; }
                 _pathLabel.Text = path;
+                _empty.Visible = false;
                 _warningLabel.Visible = false;
-                _statusLabel.Text = _save.Miis.Count + " residents, read-only preview";
+                _statusLabel.Text = _save.Miis.Count + " residents loaded. Every change is backed up first.";
                 _grid.Invalidate();
                 ShowSelected();
             }
@@ -318,10 +365,18 @@ namespace TomodachiWindows
                     bool sel = _selMii >= 0 && _selFloor == f && _selRoom == r;
                     bool hov = _hoverFloor == f && _hoverRoom == r;
 
-                    using (var b = new SolidBrush(mii == null ? Vacant : (sel ? CardSel : Card)))
-                        g.FillRectangle(b, rect);
+                    Color cellFill = mii == null ? Vacant : Card;
+                    if (sel && mii != null)
+                    {
+                        int t = (int)(90 * _pulse);
+                        cellFill = Color.FromArgb(Card.R + (CardSel.R - Card.R) * t / 90,
+                                                  Card.G + (CardSel.G - Card.G) * t / 90,
+                                                  Card.B + (CardSel.B - Card.B) * t / 90);
+                    }
+                    using (var b = new SolidBrush(cellFill))
+                        FillRounded(g, rect, 4, b);
                     using (var p = new Pen(sel ? Accent : (hov ? BorderHover : (mii == null ? BorderVacant : Border)), sel ? 1.6f : 1f))
-                        g.DrawRectangle(p, rect);
+                        DrawRounded(g, rect, 4, p);
 
                     bool showNumber = h >= 36 && w >= 52;
                     if (showNumber)
@@ -351,6 +406,29 @@ namespace TomodachiWindows
             }
         }
 
+        static void FillRounded(Graphics g, Rectangle r, int radius, Brush b)
+        {
+            using (var path = Rounded(r, radius)) g.FillPath(b, path);
+        }
+
+        static void DrawRounded(Graphics g, Rectangle r, int radius, Pen p)
+        {
+            using (var path = Rounded(r, radius)) g.DrawPath(p, path);
+        }
+
+        static GraphicsPath Rounded(Rectangle r, int radius)
+        {
+            var path = new GraphicsPath();
+            int d = Math.Max(2, radius * 2);
+            if (r.Width <= d || r.Height <= d) { path.AddRectangle(r); return path; }
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
         void HitTest(Point p, out int floor, out int room)
         {
             floor = -1; room = -1;
@@ -376,6 +454,7 @@ namespace TomodachiWindows
             var mii = _save.MiiAt(f, r);
             if (mii == null) return;
             _selFloor = f; _selRoom = r; _selMii = _save.Miis.IndexOf(mii);
+            _pulse = 0f; _pulseTimer.Start();
             _grid.Invalidate(); ShowSelected();
         }
 
