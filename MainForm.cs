@@ -37,7 +37,7 @@ namespace TomodachiWindows
 
         const int Gap = 8;
         const int GridMargin = 12;
-        const int FloorLabelWidth = 28;
+        const int FloorLabelWidth = 0;
         const int MinCellW = 56;
         const int MinCellH = 30;
         const int InfoWidth = 330;
@@ -253,15 +253,9 @@ namespace TomodachiWindows
             float nameSize = h >= 56 ? 9.5f : (h >= 42 ? 8.5f : 7.75f);
             var nameFont = new Font("Segoe UI Semibold", nameSize);
             var small = new Font("Segoe UI", 7.5f);
-            var floorFont = new Font("Segoe UI", 8f);
 
             for (int f = 1; f <= FloorsShown; f++)
             {
-                var first = CellRect(f, 1, w, h, x0, y0);
-                TextRenderer.DrawText(g, "F" + f, floorFont,
-                    new Rectangle(x0 - FloorLabelWidth - 4, first.Y + first.Height / 2 - 8, FloorLabelWidth - 2, 16),
-                    TextDim, TextFormatFlags.Right);
-
                 for (int r = 1; r <= cols; r++)
                 {
                     var rect = CellRect(f, r, w, h, x0, y0);
@@ -278,18 +272,19 @@ namespace TomodachiWindows
                     if (showNumber)
                     {
                         TextRenderer.DrawText(g, (f * 100 + r).ToString(), small,
-                            new Rectangle(rect.X + 5, rect.Y + 3, rect.Width - 10, 12),
-                            mii == null ? TextFaint : TextDim, TextFormatFlags.Left);
+                            new Rectangle(rect.X + 5, rect.Y + 4, rect.Width - 10, 15),
+                            mii == null ? TextFaint : TextDim,
+                            TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
                     }
 
                     if (mii != null)
                     {
                         int nameTop = showNumber
-                            ? rect.Y + 14 + Math.Max(0, (h - 14 - 18) / 2)
+                            ? rect.Y + 17 + Math.Max(0, (h - 17 - 18) / 2)
                             : rect.Y + Math.Max(0, (h - 18) / 2);
                         TextRenderer.DrawText(g, mii.Name, nameFont,
                             new Rectangle(rect.X + 4, nameTop, rect.Width - 8, 18), TextMain,
-                            TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
+                            TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
 
                         if (mii.HasProblem && w >= 40)
                         {
