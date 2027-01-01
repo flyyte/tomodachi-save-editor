@@ -59,6 +59,7 @@ namespace TomodachiWindows
         Button _prevMii, _nextMii;
         bool _fillingPick;
         TextBox _find;
+        ListView _islandList;
         Button _islandSave, _islandBackups;
         Button _openBtn, _reloadBtn, _backupBtn, _allBtn;
         BufferedPanel _grid;
@@ -358,7 +359,28 @@ namespace TomodachiWindows
             var randomAll = FlatButton("Random problems for everyone", 176, 162, 190);
             randomAll.Click += (s2, e2) => RandomAll();
             card.Controls.AddRange(new Control[] { title, _islandNameLbl, _islandNameBox, _islandSave, _islandFacts, clearAll, randomAll });
+
+            _islandList = new ListView
+            {
+                View = View.Details, FullRowSelect = true, HeaderStyle = ColumnHeaderStyle.Nonclickable,
+                BackColor = PanelBg, ForeColor = TextMain, BorderStyle = BorderStyle.None,
+                Font = new Font("Segoe UI", 9f), Location = new Point(28, 284),
+                Size = new Size(880, 420), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom,
+                MultiSelect = false
+            };
+            _islandList.Columns.Add("Resident", 200);
+            _islandList.Columns.Add("Apartment", 100);
+            _islandList.Columns.Add("Level", 70);
+            _islandList.Columns.Add("Doing", 460);
+            _islandList.SelectedIndexChanged += (s2, e2) =>
+            {
+                if (_save == null || _islandList.SelectedIndices.Count == 0) return;
+                int i = _islandList.SelectedIndices[0];
+                if (i >= 0 && i < _save.Miis.Count) SelectResident(_save.Miis[i]);
+            };
+
             _islandView.Controls.Add(card);
+            _islandView.Controls.Add(_islandList);
         }
 
         void BuildBackupsView()
@@ -395,9 +417,21 @@ namespace TomodachiWindows
             {
                 _islandFacts.Text = "No save loaded.";
                 _backupFacts.Text = "";
+                if (_islandList != null) _islandList.Items.Clear();
                 return;
             }
             _islandNameBox.Text = _save.IslandName;
+            _islandList.BeginUpdate();
+            _islandList.Items.Clear();
+            foreach (var m in _save.Miis)
+            {
+                var row = new ListViewItem(m.Name);
+                row.SubItems.Add((m.Floor * 100 + m.Room).ToString());
+                row.SubItems.Add(m.Level.ToString());
+                row.SubItems.Add(m.IsStateEntry ? m.StateText : (m.HasProblem ? m.ProblemName : ""));
+                _islandList.Items.Add(row);
+            }
+            _islandList.EndUpdate();
             var floors = new HashSet<int>();
             foreach (var m in _save.Miis) floors.Add(m.Floor);
             _islandFacts.Text = _save.Miis.Count + " residents on " + floors.Count + " floors\r\n" + _save.Path;
