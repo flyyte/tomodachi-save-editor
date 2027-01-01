@@ -365,6 +365,10 @@ namespace TomodachiWindows
             int w, h, x0, y0;
             GridMetrics(out w, out h, out x0, out y0);
 
+            // legend sits in the bottom margin when the grid leaves room for it
+            int usedBottom = y0 + FloorsShown * h + (FloorsShown - 1) * Gap;
+            if (_grid.ClientSize.Height - usedBottom >= 22) DrawLegend(g, usedBottom + 8);
+
             int cols = RoomsPerFloor;
             float nameSize = h >= 56 ? 9.5f : (h >= 42 ? 8.5f : 7.75f);
             var nameFont = new Font("Segoe UI Semibold", nameSize);
@@ -441,6 +445,27 @@ namespace TomodachiWindows
             path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
             path.CloseFigure();
             return path;
+        }
+
+        void DrawLegend(Graphics g, int y)
+        {
+            var font = new Font("Segoe UI", 8f);
+            var pairs = new (Color colour, string label)[]
+            {
+                (ProblemCategory.Normal, "normal"),
+                (ProblemCategory.Game, "game"),
+                (ProblemCategory.Friend, "friend"),
+                (ProblemCategory.Love, "love"),
+                (ProblemCategory.Sad, "sad")
+            };
+            int x = GridMargin + 4;
+            foreach (var (colour, label) in pairs)
+            {
+                using (var b = new SolidBrush(colour)) g.FillEllipse(b, x, y + 4, 6, 6);
+                TextRenderer.DrawText(g, label, font, new Point(x + 11, y), TextDim,
+                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                x += 11 + TextRenderer.MeasureText(g, label, font).Width + 14;
+            }
         }
 
         void HitTest(Point p, out int floor, out int room)
