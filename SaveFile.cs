@@ -45,6 +45,9 @@ namespace TomodachiWindows
         public const int ProblemStride = 0x100;
         public const int FloorTable = 0x1E4C20;
         public const int RoomTable = 0x1E4C78;
+        public const int FavouriteBase = 0x22A0;   // Favourite #1..#3, 2 bytes each
+        public const int WorstBase = 0x229C;       // Worst / Worst Ever (unverified order)
+        public const int DiscoveredFoods = 0x1F30; // 32-byte bitmask of foods this Mii has eaten
         public const int RelationshipBase = 0x299F0;
         public const int RelationshipStride = 0x100;
         public const int RelationshipTypeOffset = 0x64;
@@ -142,6 +145,19 @@ namespace TomodachiWindows
                 sb.Append(c);
             }
             return sb.ToString().Trim();
+        }
+
+        public ushort FavouriteRaw(int slot, int index)
+        {
+            int off = FavouriteBase + slot * MiiStride + index * 2;
+            return off + 1 < Data.Length ? BitConverter.ToUInt16(Data, off) : (ushort)0;
+        }
+
+        public string FoodName(ushort raw)
+        {
+            for (int i = 0; i < Foods.RawIds.Length; i++)
+                if (Foods.RawIds[i] == raw) return Foods.Names[i];
+            return null;
         }
 
         public int RelationshipValue(int from, int to)

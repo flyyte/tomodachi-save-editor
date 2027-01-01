@@ -144,6 +144,37 @@ namespace TomodachiWindows
 
         // ---- simple Mii fields ---------------------------------------------
 
+        public static string SetFavourites(SaveFile save, int slot, ushort[] rawFoodIds)
+        {
+            Guard(save);
+            for (int i = 0; i < rawFoodIds.Length; i++)
+            {
+                int off = SaveFile.FavouriteBase + slot * SaveFile.MiiStride + i * 2;
+                WriteU16(save, off, rawFoodIds[i]);
+                if (rawFoodIds[i] != 0xFFFF) SetFoodDiscovered(save, slot, rawFoodIds[i]);
+            }
+            return Commit(save, "favourite-foods");
+        }
+
+        public static string SetFavourite(SaveFile save, int slot, int index, ushort rawFoodId)
+        {
+            Guard(save);
+            int off = SaveFile.FavouriteBase + slot * SaveFile.MiiStride + index * 2;
+            WriteU16(save, off, rawFoodId);
+            if (rawFoodId != 0xFFFF) SetFoodDiscovered(save, slot, rawFoodId);
+            return Commit(save, "favourite-food");
+        }
+
+        /// <summary>Mark a food as eaten so the game shows its name instead of "???".</summary>
+        static void SetFoodDiscovered(SaveFile save, int slot, ushort rawFoodId)
+        {
+            int packed = Array.IndexOf(Foods.RawIds, rawFoodId);
+            if (packed < 0 || packed >= 231) return;
+            int bit = packed;
+            int off = SaveFile.DiscoveredFoods + slot * SaveFile.MiiStride + (bit / 8);
+            if (off < save.Data.Length) save.Data[off] |= (byte)(1 << (bit % 8));
+        }
+
         public static string SetLevel(SaveFile save, int slot, int level)
         {
             Guard(save);
