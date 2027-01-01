@@ -30,12 +30,12 @@ namespace TomodachiWindows
         readonly HashSet<ushort> _unsafe = new HashSet<ushort>();
 
         Label _name, _sub, _hint;
-        Label _problemLbl, _targetLbl, _itemLbl, _fullLbl, _lvlLbl, _likesLbl;
+        Label _problemLbl, _targetLbl, _itemLbl, _fullLbl, _lvlLbl, _likesLbl, _moneyLbl, _xpLbl;
         ComboBox[] _likes;
         Button _applyLikes;
         ComboBox _problem, _target;
-        NumericUpDown _item, _fullness, _level;
-        Button _applyProblem, _clearProblem, _setFullness, _relationships, _setLevel;
+        NumericUpDown _item, _fullness, _level, _money;
+        Button _applyProblem, _clearProblem, _setFullness, _relationships, _setLevel, _setMoney;
         Panel _sep1, _sep2;
 
         public event Action<string> Saved;
@@ -96,7 +96,6 @@ namespace TomodachiWindows
             _setFullness = FlatButton("Set");
             _setFullness.Click += (s, e) => ApplyFullness();
 
-            _lvlLbl = SectionLabel("Happiness level");
             _level = new NumericUpDown
             {
                 Minimum = 1, Maximum = 99, BackColor = Card, ForeColor = TextMain,
@@ -104,6 +103,17 @@ namespace TomodachiWindows
             };
             _setLevel = FlatButton("Set");
             _setLevel.Click += (s, e) => ApplyLevel();
+
+            _lvlLbl = SectionLabel("Happiness level");
+            _xpLbl = new Label { ForeColor = TextDim, AutoSize = false, Height = 16, Font = new Font("Segoe UI", 8f) };
+            _moneyLbl = SectionLabel("Pocket money");
+            _money = new NumericUpDown
+            {
+                Minimum = 0, Maximum = 99999, Increment = 1000, BackColor = Card, ForeColor = TextMain,
+                BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9f)
+            };
+            _setMoney = FlatButton("Set");
+            _setMoney.Click += (s, e) => ApplyMoney();
 
             _likesLbl = SectionLabel("Likes");
             _likes = new ComboBox[3];
@@ -128,7 +138,8 @@ namespace TomodachiWindows
             Controls.AddRange(new Control[]
             {
                 _name, _sub, _sep1, _problemLbl, _problem, _targetLbl, _target, _itemLbl, _item,
-                _applyProblem, _clearProblem, _sep2, _lvlLbl, _level, _setLevel, _fullLbl, _fullness, _setFullness,
+                _applyProblem, _clearProblem, _sep2, _lvlLbl, _level, _setLevel, _xpLbl,
+                _moneyLbl, _money, _setMoney, _fullLbl, _fullness, _setFullness,
                 _likesLbl, _applyLikes, _relationships, _hint
             });
         }
@@ -215,6 +226,8 @@ namespace TomodachiWindows
                 _likes[i].SelectedIndex = pick;
             }
             _level.Value = Math.Min(99, Math.Max(1, mii.Level));
+            _xpLbl.Text = "Experience " + mii.Experience;
+            _money.Value = Math.Min(99999, Math.Max(0, mii.Money));
             _fullness.Value = Math.Min(120, Math.Max(0, snapped));
 
             bool canEdit = save.KnownLayout;
@@ -222,6 +235,7 @@ namespace TomodachiWindows
             _clearProblem.Enabled = canEdit;
             _setFullness.Enabled = canEdit;
             _setLevel.Enabled = canEdit;
+            _setMoney.Enabled = canEdit;
             _relationships.Enabled = canEdit;
             _applyLikes.Enabled = canEdit;
             for (int i = 0; i < 3; i++) _likes[i].Enabled = canEdit;
@@ -302,6 +316,12 @@ namespace TomodachiWindows
             _lvlLbl.SetBounds(pad, y, w, 16); y += 20;
             _level.SetBounds(pad, y, 110, 24);
             _setLevel.SetBounds(pad + 118, y, 80, 26);
+            y += 30;
+            _xpLbl.SetBounds(pad, y, w, 16); y += 22;
+
+            _moneyLbl.SetBounds(pad, y, w, 16); y += 20;
+            _money.SetBounds(pad, y, 130, 24);
+            _setMoney.SetBounds(pad + 138, y, 80, 26);
             y += 36;
 
             _fullLbl.SetBounds(pad, y, w, 16); y += 20;
@@ -417,6 +437,20 @@ namespace TomodachiWindows
                     ids[i] = _likes[i].SelectedIndex <= 0 ? (ushort)0xFFFF : Foods.RawIds[_likes[i].SelectedIndex - 1];
                 string backup = SaveEditor.SetFavourites(_save, _mii.Slot, ids);
                 Report("Likes saved. Backup: " + System.IO.Path.GetFileName(backup));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Could not save", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        void ApplyMoney()
+        {
+            if (_save == null || _mii == null) return;
+            try
+            {
+                string backup = SaveEditor.SetMoney(_save, _mii.Slot, (int)_money.Value);
+                Report("Pocket money saved. Backup: " + System.IO.Path.GetFileName(backup));
             }
             catch (Exception ex)
             {

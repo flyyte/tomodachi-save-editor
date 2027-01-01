@@ -183,6 +183,18 @@ namespace TomodachiWindows
             return Commit(save, "level");
         }
 
+        public static string SetMoney(SaveFile save, int slot, int amount)
+        {
+            Guard(save);
+            int off = SaveFile.MoneyOffset + slot * SaveFile.MiiStride;
+            int value = Math.Max(0, Math.Min(99999, amount));
+            save.Data[off] = (byte)(value & 0xFF);
+            save.Data[off + 1] = (byte)((value >> 8) & 0xFF);
+            save.Data[off + 2] = (byte)((value >> 16) & 0xFF);
+            save.Data[off + 3] = (byte)((value >> 24) & 0xFF);
+            return Commit(save, "pocket-money");
+        }
+
         public static string SetFullness(SaveFile save, int slot, int value)
         {
             Guard(save);

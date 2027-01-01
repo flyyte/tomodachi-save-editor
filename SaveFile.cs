@@ -11,6 +11,8 @@ namespace TomodachiWindows
         public string Name = "";
         public int Fullness;
         public int Level;
+        public int Experience;
+        public int Money;
         public ushort ProblemId;
         public ushort ProblemState;
         public ushort Target1;
@@ -41,6 +43,8 @@ namespace TomodachiWindows
         public const int NameOffset = 0x1A;
         public const int FullnessBase = 0x2293;
         public const int LevelOffset = 0x2B3;
+        public const int ExperienceOffset = 0x2B2;
+        public const int MoneyOffset = 0x1F28;
         public const int ProblemBase = 0x29AC0;
         public const int ProblemStride = 0x100;
         public const int FloorTable = 0x1E4C20;
@@ -92,6 +96,10 @@ namespace TomodachiWindows
                 if (full < Data.Length) m.Fullness = Data[full];
                 int lvl = rec + LevelOffset;
                 if (lvl < Data.Length) m.Level = Data[lvl];
+                int exp = rec + ExperienceOffset;
+                if (exp < Data.Length) m.Experience = Data[exp];
+                int money = MoneyOffset + i * MiiStride;
+                if (money + 4 <= Data.Length) m.Money = BitConverter.ToInt32(Data, money);
                 int pr = ProblemBase + i * ProblemStride;
                 if (pr + 8 <= Data.Length)
                 {
