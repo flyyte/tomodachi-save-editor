@@ -48,7 +48,7 @@ namespace TomodachiWindows
 
         Label _titleLabel, _pathLabel, _statusLabel, _warningLabel;
         Panel _top;
-        Button _openBtn, _reloadBtn, _backupBtn, _islandBtn;
+        Button _openBtn, _reloadBtn, _backupBtn;
         BufferedPanel _grid;
         MiiPanel _info;
         System.Windows.Forms.Timer _watch;
@@ -92,9 +92,7 @@ namespace TomodachiWindows
             _reloadBtn.Click += (s, e) => { if (_save != null) LoadPath(_save.Path); };
             _backupBtn = FlatButton("Backups", 0, 14, 88);
             _backupBtn.Click += (s, e) => ShowBackups();
-            _islandBtn = FlatButton("Island", 0, 14, 80);
-            _islandBtn.Click += (s, e) => ShowIslandMenu();
-            _top.Controls.AddRange(new Control[] { _titleLabel, _pathLabel, _openBtn, _reloadBtn, _backupBtn, _islandBtn });
+            _top.Controls.AddRange(new Control[] { _titleLabel, _pathLabel, _openBtn, _reloadBtn, _backupBtn });
 
             _warningLabel = new Label
             {
@@ -135,10 +133,9 @@ namespace TomodachiWindows
             _reloadBtn.Location = new Point(right - _reloadBtn.Width, 14);
             _openBtn.Location = new Point(_reloadBtn.Left - 8 - _openBtn.Width, 14);
             _backupBtn.Location = new Point(_openBtn.Left - 8 - _backupBtn.Width, 14);
-            _islandBtn.Location = new Point(_backupBtn.Left - 8 - _islandBtn.Width, 14);
             int x = _titleLabel.Right + 18;
             _pathLabel.Location = new Point(x, 19);
-            _pathLabel.Width = Math.Max(40, _islandBtn.Left - 12 - x);
+            _pathLabel.Width = Math.Max(40, _backupBtn.Left - 12 - x);
         }
 
         Button FlatButton(string text, int x, int y, int w)
@@ -152,44 +149,6 @@ namespace TomodachiWindows
             b.FlatAppearance.BorderColor = Border;
             b.FlatAppearance.MouseOverBackColor = Border;
             return b;
-        }
-
-        void ShowIslandMenu()
-        {
-            var menu = new ContextMenuStrip { ShowImageMargin = false, Font = new Font("Segoe UI", 9f) };
-            var item = new ToolStripMenuItem("Clear time-travel penalty...");
-            item.Click += (s, e) => ClearTimePenalty();
-            menu.Items.Add(item);
-            menu.Show(_islandBtn, new Point(0, _islandBtn.Height));
-        }
-
-        void ClearTimePenalty()
-        {
-            if (_save == null)
-            {
-                MessageBox.Show(this, "Load a save first.", "Island", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-            var answer = MessageBox.Show(this,
-                "Clear the time-travel penalty?\n\n" +
-                "Changing the console clock makes Tomodachi Life stop restocking shops, " +
-                "accepting fountain donations and showing seasonal items until a new day passes. " +
-                "This clears the flag that holds that penalty, and also resets the StreetPass/SpotPass flag.\n\n" +
-                "A backup is taken first.",
-                "Clear time-travel penalty", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (answer != DialogResult.Yes) return;
-            try
-            {
-                string backup = SaveEditor.ClearTimePenalty(_save);
-                _save.Refresh();
-                _statusLabel.Text = "Time penalty cleared. Backup: " + System.IO.Path.GetFileName(backup);
-                _grid.Invalidate();
-                ShowSelected();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, ex.Message, "Could not save", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
         }
 
         void ShowBackups()
