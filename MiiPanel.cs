@@ -18,7 +18,8 @@ namespace TomodachiWindows
         static readonly HashSet<ushort> MiiTargets = new HashSet<ushort>
         {
             0x149,0x14A,0x14B,0x14C,0x14D,0x14E,0x14F,0x150,0x153,0x154,
-            0x156,0x157,0x170,0x188,0x189,0x18A
+            0x156,0x157,0x158,0x159,0x15A,0x15B,0x15C,0x15D,0x15E,0x164,
+            0x170,0x188,0x189,0x18A
         };
         // Problems whose target is an item id (food, clothes, hat).
         static readonly HashSet<ushort> ItemTargets = new HashSet<ushort> { 0x101, 0x126, 0x137 };
@@ -230,7 +231,7 @@ namespace TomodachiWindows
             _hint.Text = !canEdit
                 ? "This save is a different size than the verified EUR/USA save, so it opens read-only."
                 : (mii.HasProblem ? "Targets are optional for most problems." : "");
-            _problemLbl.Text = canEdit ? "Problem (fights and break-ups are left out)" : "Problem";
+            _problemLbl.Text = "Problem";
             UpdateTargetVisibility();
             LayoutAll();
         }
@@ -246,6 +247,7 @@ namespace TomodachiWindows
             _offered.Clear();
             var allowed = new HashSet<ushort>(SaveEditor.SafePool());
             foreach (var id in SaveEditor.FriendPool()) allowed.Add(id);
+            foreach (var id in MiiTargets) allowed.Add(id);
             for (int i = 1; i < Problems.Names.Length; i++)
             {
                 ushort id = (ushort)(0x100 + i - 1);
