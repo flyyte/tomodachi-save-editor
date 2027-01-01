@@ -41,7 +41,7 @@ namespace TomodachiWindows
         readonly Label[] _voiceLabels = new Label[5];
         readonly Label[] _persLabels = new Label[5];
         Button _setVoice;
-        Label _lookText;
+        Label _lookText, _problemEnd;
         Panel _sep1, _sep2;
 
         // collapsible sections
@@ -155,6 +155,7 @@ namespace TomodachiWindows
             _setVoice = FlatButton("Set voice");
             _setVoice.Click += (s2, e2) => ApplyVoice();
 
+            _problemEnd = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 8f), AutoSize = false, Height = 16 };
             _lookText = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Height = 52 };
             _headers = new Label[SectionNames.Length];
             for (int i = 0; i < SectionNames.Length; i++)
@@ -175,7 +176,7 @@ namespace TomodachiWindows
                 _applyProblem, _clearProblem, _sep2, _lvlLbl, _level, _setLevel, _xpLbl,
                 _moneyLbl, _money, _setMoney, _setCp,
                 _fullLbl, _fullness, _setFullness,
-                _applyLikes, _relationships, _hint, _setVoice, _lookText
+                _applyLikes, _relationships, _hint, _setVoice, _lookText, _problemEnd
             });
             foreach (var c in _voice) Controls.Add(c);
             foreach (var c in _pers) Controls.Add(c);
@@ -280,6 +281,7 @@ namespace TomodachiWindows
             _money.Value = Math.Min(99999, Math.Max(0, mii.Money));
             _fullness.Value = Math.Min(120, Math.Max(0, snapped));
 
+            _problemEnd.Text = DeadlineText(mii);
             string cl = mii.ClothesId == 0 ? "none" : "#" + mii.ClothesId;
             string ha = mii.HatId == 0xFFFF ? "none" : "#" + mii.HatId;
             string it2 = mii.InteriorId == 0 ? "none" : "#" + mii.InteriorId;
@@ -366,7 +368,7 @@ namespace TomodachiWindows
 
             // 0: Problem
             _headers[0].SetBounds(pad, y, w, 20); y += 24;
-            SetVisible(_open[0], _problem, _applyProblem, _clearProblem);
+            SetVisible(_open[0], _problem, _applyProblem, _clearProblem, _problemEnd);
             SetVisible(_open[0] && _target.Visible, _targetLbl, _target);
             SetVisible(_open[0] && _item.Visible, _itemLbl, _item);
             if (_open[0])
@@ -376,7 +378,9 @@ namespace TomodachiWindows
                 if (_item.Visible) { _itemLbl.SetBounds(pad, y, w, 16); y += 20; _item.SetBounds(pad, y, 110, 24); y += 30; }
                 _applyProblem.SetBounds(pad, y, 96, 26);
                 _clearProblem.SetBounds(pad + 104, y, 96, 26);
-                y += 34;
+                y += 32;
+                _problemEnd.SetBounds(pad, y, w, 16);
+                y += 20;
             }
 
             _sep2.SetBounds(pad, y, w, 1); y += 12;
@@ -478,6 +482,17 @@ namespace TomodachiWindows
         void Report(string message)
         {
             Saved?.Invoke(message);
+        }
+
+        static string DeadlineText(MiiInfo mii)
+        {
+            if (!mii.HasProblem || mii.ProblemEnd == 0) return "";
+            var when = SaveEditor.SaveEpoch.AddSeconds(mii.ProblemEnd);
+            var left = when - DateTime.UtcNow;
+            if (left.TotalDays >= 1) return "Runs until " + when.ToLocalTime().ToString("d MMM") + " (" + Math.Round(left.TotalDays) + " days)";
+            if (left.TotalHours >= 1) return "Runs until " + when.ToLocalTime().ToString("d MMM HH:mm") + " (" + Math.Round(left.TotalHours) + " hours)";
+            if (left.TotalMinutes > 0) return "Runs out in " + Math.Max(1, Math.Round(left.TotalMinutes)) + " minutes";
+            return "Its date has passed - the game will clear it.";
         }
 
         void ApplyVoice()

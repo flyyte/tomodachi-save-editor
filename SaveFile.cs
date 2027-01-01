@@ -19,6 +19,7 @@ namespace TomodachiWindows
         public int[] Personality = new int[5];  // 1..8 each
         public string[] MoodPhrases = new string[4];   // happy, mad, sad, worried
         public byte[] Gestures = new byte[5];          // catchphrase, happy, mad, sad, worried
+        public uint ProblemEnd;
         public ushort ProblemId;
         public ushort ProblemState;
         public ushort Target1;
@@ -181,6 +182,7 @@ namespace TomodachiWindows
                     m.ProblemState = BitConverter.ToUInt16(Data, pr + 2);
                     m.Target1 = BitConverter.ToUInt16(Data, pr + 4);
                     m.Target2 = BitConverter.ToUInt16(Data, pr + 6);
+                    if (pr - 8 >= 0) m.ProblemEnd = BitConverter.ToUInt32(Data, pr - 8);
                 }
                 // The apartment is the byte at 0x22A8: 0..99, floor = index / 8 + 1, room = index % 8 + 1.
                 // Checked against the in-game map: Phony 104, Dyle 201, Charlie 202 all land right.

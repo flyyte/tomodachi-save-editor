@@ -58,6 +58,7 @@ namespace TomodachiWindows
         ComboBox _miiPick;
         Button _prevMii, _nextMii;
         bool _fillingPick;
+        TextBox _find;
         Button _islandSave, _islandBackups;
         Button _openBtn, _reloadBtn, _backupBtn, _allBtn;
         BufferedPanel _grid;
@@ -205,7 +206,34 @@ namespace TomodachiWindows
                 l.Tag = underline;
                 x += 112;
             }
+            _find = new TextBox
+            {
+                Width = 190, BackColor = Card, ForeColor = TextMain, BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Segoe UI", 9f), PlaceholderText = "Find a resident",
+                Anchor = AnchorStyles.Top | AnchorStyles.Right
+            };
+            _find.Location = new Point(_tabs.ClientSize.Width - 198, 9);
+            _find.KeyDown += (s2, e2) => { if (e2.KeyCode == Keys.Enter) { e2.SuppressKeyPress = true; FindResident(); } };
+            _tabs.Controls.Add(_find);
+            _tabs.Resize += (s2, e2) => _find.Location = new Point(_tabs.ClientSize.Width - 198, 9);
+
             UpdateTabStrip();
+        }
+
+        void FindResident()
+        {
+            if (_save == null) return;
+            string q = (_find.Text ?? "").Trim();
+            if (q.Length == 0) return;
+            var hit = _save.Miis.FirstOrDefault(m => m.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+            if (hit == null)
+            {
+                _statusLabel.Text = "No resident matches \"" + q + "\".";
+                System.Media.SystemSounds.Beep.Play();
+                return;
+            }
+            SelectResident(hit);
+            _statusLabel.Text = hit.Name + " - apartment " + (hit.Floor * 100 + hit.Room);
         }
 
         void UpdateTabStrip()
