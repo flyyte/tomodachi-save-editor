@@ -87,7 +87,7 @@ namespace TomodachiWindows
             _fullLbl = SectionLabel("Fullness");
             _fullness = new NumericUpDown
             {
-                Minimum = 0, Maximum = 255, BackColor = Card, ForeColor = TextMain,
+                Minimum = 0, Maximum = 120, Increment = 10, BackColor = Card, ForeColor = TextMain,
                 BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9f)
             };
             _setFullness = FlatButton("Set");
@@ -167,7 +167,8 @@ namespace TomodachiWindows
             _target.SelectedIndex = tIdx;
             _item.Value = mii.Target1 == 0xFFFF ? 0 : mii.Target1;
 
-            _fullness.Value = Math.Min(255, Math.Max(0, mii.Fullness));
+            int snapped = (int)Math.Round(mii.Fullness / 10.0) * 10;
+            _fullness.Value = Math.Min(120, Math.Max(0, snapped));
 
             _hint.Text = mii.HasProblem ? "Targets are optional for most problems." : "";
             UpdateTargetVisibility();
