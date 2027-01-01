@@ -54,6 +54,10 @@ namespace TomodachiWindows
         int _tab;
         Label _islandNameLbl, _islandFacts, _backupFacts;
         TextBox _islandNameBox;
+        Panel _miiBar;
+        ComboBox _miiPick;
+        Button _prevMii, _nextMii;
+        bool _fillingPick;
         Button _islandSave, _islandBackups;
         Button _openBtn, _reloadBtn, _backupBtn, _allBtn;
         BufferedPanel _grid;
@@ -160,6 +164,7 @@ namespace TomodachiWindows
             _aptView.Controls.Add(_info);
 
             _miiHost = new Panel { Dock = DockStyle.Fill, BackColor = Bg };
+            BuildMiiBar();
             _miiHost.Resize += (s2, e2) => LayoutMiiHost();
 
             _viewHost = new Panel { Dock = DockStyle.Fill, BackColor = Bg };
@@ -238,12 +243,70 @@ namespace TomodachiWindows
             if (index == 1 || index == 3) UpdateIslandTab();
         }
 
+        void BuildMiiBar()
+        {
+            _miiBar = new Panel { Dock = DockStyle.Top, Height = 44, BackColor = PanelBg };
+            _miiPick = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat,
+                BackColor = Card, ForeColor = TextMain, Font = new Font("Segoe UI", 9f),
+                Location = new Point(16, 9), Width = 240, DropDownWidth = 300
+            };
+            _miiPick.SelectedIndexChanged += (s, e) => PickMii();
+            _prevMii = FlatButton("\u2039", 264, 8, 34);
+            _prevMii.Click += (s, e) => StepMii(-1);
+            _nextMii = FlatButton("\u203a", 302, 8, 34);
+            _nextMii.Click += (s, e) => StepMii(1);
+            _miiBar.Controls.AddRange(new Control[] { _miiPick, _prevMii, _nextMii });
+            _miiHost.Controls.Add(_miiBar);
+        }
+
+        void FillMiiPicker()
+        {
+            if (_miiPick == null) return;
+            _fillingPick = true;
+            _miiPick.Items.Clear();
+            if (_save != null) foreach (var m in _save.Miis) _miiPick.Items.Add(m.Name + "  -  " + (m.Floor * 100 + m.Room));
+            if (_selMii >= 0 && _selMii < _miiPick.Items.Count) _miiPick.SelectedIndex = _selMii;
+            else if (_miiPick.Items.Count > 0) _miiPick.SelectedIndex = 0;
+            _fillingPick = false;
+        }
+
+        void PickMii()
+        {
+            if (_fillingPick || _save == null) return;
+            int i = _miiPick.SelectedIndex;
+            if (i < 0 || i >= _save.Miis.Count) return;
+            SelectResident(_save.Miis[i]);
+        }
+
+        void StepMii(int delta)
+        {
+            if (_save == null || _save.Miis.Count == 0) return;
+            int i = _selMii < 0 ? 0 : (_selMii + delta + _save.Miis.Count) % _save.Miis.Count;
+            SelectResident(_save.Miis[i]);
+        }
+
+        void SelectResident(MiiInfo mii)
+        {
+            _selFloor = mii.Floor; _selRoom = mii.Room; _selMii = _save.Miis.IndexOf(mii);
+            _pulse = 0f; _pulseTimer.Start();
+            _grid.Invalidate();
+            ShowSelected();
+            if (_miiPick != null && !_fillingPick && _miiPick.SelectedIndex != _selMii)
+            {
+                _fillingPick = true;
+                _miiPick.SelectedIndex = _selMii;
+                _fillingPick = false;
+            }
+        }
+
         void LayoutMiiHost()
         {
             if (_miiHost == null || _info.Parent != _miiHost) return;
             int w = Math.Min(720, Math.Max(340, _miiHost.ClientSize.Width - 48));
-            int h = Math.Max(200, _miiHost.ClientSize.Height - 24);
-            _info.SetBounds((_miiHost.ClientSize.Width - w) / 2, 12, w, h);
+            int h = Math.Max(200, _miiHost.ClientSize.Height - 24 - _miiBar.Height);
+            _info.SetBounds((_miiHost.ClientSize.Width - w) / 2, 12 + _miiBar.Height, w, h);
         }
 
         void BuildIslandView()
@@ -699,9 +762,7 @@ namespace TomodachiWindows
             if (f < 0) return;
             var mii = _save.MiiAt(f, r);
             if (mii == null) return;
-            _selFloor = f; _selRoom = r; _selMii = _save.Miis.IndexOf(mii);
-            _pulse = 0f; _pulseTimer.Start();
-            _grid.Invalidate(); ShowSelected();
+            SelectResident(mii);
         }
 
         void GridKeyDown(object sender, KeyEventArgs e)
@@ -729,6 +790,7 @@ namespace TomodachiWindows
             if (_save == null || _selMii < 0 || _selMii >= _save.Miis.Count) { _info.ShowMii(null, null); return; }
             _info.ShowMii(_save, _save.Miis[_selMii]);
             if (_tab == 1) UpdateIslandTab();
+            FillMiiPicker();
         }
 
         void AfterWrite(string message)
