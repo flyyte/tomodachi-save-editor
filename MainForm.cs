@@ -61,7 +61,7 @@ namespace TomodachiWindows
         bool _fillingPick;
         TextBox _find;
         ListView _islandList, _backupList;
-        Label _buildingsL, _buildingsR, _buildingsNote;
+        Label _buildingsL, _buildingsR, _buildingsNote, _islandStats;
         Button _restoreBtn, _undoBtn, _deleteBtn, _backupNowBtn;
         Button _islandSave, _islandBackups;
         Button _openBtn, _reloadBtn, _backupBtn, _allBtn;
@@ -345,7 +345,7 @@ namespace TomodachiWindows
         void BuildIslandView()
         {
             _islandView = new Panel { Dock = DockStyle.Fill, BackColor = Bg, Visible = false };
-            var card = new Panel { BackColor = PanelBg, Location = new Point(28, 24), Size = new Size(520, 240) };
+            var card = new Panel { BackColor = PanelBg, Location = new Point(28, 24), Size = new Size(520, 330) };
             card.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, card.ClientRectangle, Border, ButtonBorderStyle.Solid);
 
             var title = new Label { Text = "Island", ForeColor = TextMain, Font = new Font("Segoe UI Semibold", 12f), AutoSize = true, Location = new Point(18, 16) };
@@ -362,14 +362,15 @@ namespace TomodachiWindows
             clearAll.Click += (s2, e2) => ClearAll();
             var randomAll = FlatButton("Random problems for everyone", 176, 162, 190);
             randomAll.Click += (s2, e2) => RandomAll();
-            card.Controls.AddRange(new Control[] { title, _islandNameLbl, _islandNameBox, _islandSave, _islandFacts, clearAll, randomAll });
+            _islandStats = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Location = new Point(18, 204), Size = new Size(480, 112) };
+            card.Controls.AddRange(new Control[] { title, _islandNameLbl, _islandNameBox, _islandSave, _islandFacts, clearAll, randomAll, _islandStats });
 
             _islandList = new ListView
             {
                 View = View.Details, FullRowSelect = true, HeaderStyle = ColumnHeaderStyle.Nonclickable,
                 BackColor = PanelBg, ForeColor = TextMain, BorderStyle = BorderStyle.None,
-                Font = new Font("Segoe UI", 9f), Location = new Point(28, 284),
-                Size = new Size(880, 420), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom,
+                Font = new Font("Segoe UI", 9f), Location = new Point(28, 372),
+                Size = new Size(900, 330), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom,
                 MultiSelect = false
             };
             _islandList.Columns.Add("Resident", 200);
@@ -383,7 +384,7 @@ namespace TomodachiWindows
                 if (i >= 0 && i < _save.Miis.Count) SelectResident(_save.Miis[i]);
             };
 
-            var bcard = new Panel { BackColor = PanelBg, Location = new Point(568, 24), Size = new Size(360, 240), Anchor = AnchorStyles.Top | AnchorStyles.Left };
+            var bcard = new Panel { BackColor = PanelBg, Location = new Point(568, 24), Size = new Size(360, 330), Anchor = AnchorStyles.Top | AnchorStyles.Left };
             bcard.Paint += (s2, e2) => ControlPaint.DrawBorder(e2.Graphics, bcard.ClientRectangle, Border, ButtonBorderStyle.Solid);
             var btitle = new Label { Text = "Buildings", ForeColor = TextMain, Font = new Font("Segoe UI Semibold", 12f), AutoSize = true, Location = new Point(18, 16) };
             _buildingsL = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 8.5f), AutoSize = false, Location = new Point(18, 48), Size = new Size(170, 180) };
@@ -599,6 +600,14 @@ namespace TomodachiWindows
                 _buildingsL.Text = left.ToString();
                 _buildingsR.Text = right.ToString();
                 _buildingsNote.Text = built + " of 24 built" + (_save.IslandRenovation > 0 ? "  -  renovation " + _save.IslandRenovation : "");
+                _islandStats.Text =
+                    "StreetPass encounters " + _save.StreetPassEncounters + "\r\n" +
+                    "Travelers received " + _save.TravelersReceived + ", sent " + _save.TravelersSent + "\r\n" +
+                    "Weddings " + _save.Weddings + ", children born " + _save.ChildrenBorn + "\r\n" +
+                    "Problems solved " + _save.ProblemsSolved + "\r\n" +
+                    "Babies " + (_save.BabiesAllowed ? "allowed" : "not allowed") +
+                    "  -  SpotPass " + (_save.SpotPassActive ? "on" : "off") +
+                    "  -  StreetPass " + (_save.StreetPassActive ? "on" : "off");
             }
             var floors = new HashSet<int>();
             foreach (var m in _save.Miis) floors.Add(m.Floor);

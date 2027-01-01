@@ -67,6 +67,10 @@ namespace TomodachiWindows
         public const int CatchphraseChars = 16;
         public const int MoodPhraseBase = 0x1DC4;      // happy, then 0x22 apart: mad, sad, worried
         public const int MoodPhraseStep = 0x22;
+        public const int IslandStatsBase = 0x1E4BBC;   // six u16 counters, then the name at +0x10
+        public const int BabiesFlagOffset = 0x1E4C70;  // bit 6
+        public const int SpotPassFlagOffset = 0x1E4C71; // bit 1
+        public const int StreetPassFlagOffset = 0x1E4BE2;
         public const int BuildingsOffset = 0x1E4C20;   // 24 bytes, one state per building
         public const int RankingsOffset = 0x1E4C3E;    // 10 bytes
         public const int RenovationOffset = 0x1E4C79;  // apartment renovation level
@@ -112,6 +116,8 @@ namespace TomodachiWindows
         public List<MiiInfo> Miis = new List<MiiInfo>();
         public string IslandName = "";
         public byte[] IslandBuildings = new byte[24];
+        public int StreetPassEncounters, TravelersReceived, Weddings, ChildrenBorn, TravelersSent, ProblemsSolved;
+        public bool BabiesAllowed, SpotPassActive, StreetPassActive;
         public int IslandRenovation;
 
         public static SaveFile Load(string path)
@@ -130,6 +136,18 @@ namespace TomodachiWindows
         {
             Miis.Clear();
             IslandName = ReadUtf16(Data, IslandNameOffset, IslandNameChars);
+            if (IslandStatsBase + 12 <= Data.Length)
+            {
+                StreetPassEncounters = BitConverter.ToUInt16(Data, IslandStatsBase + 0x00);
+                TravelersReceived = BitConverter.ToUInt16(Data, IslandStatsBase + 0x02);
+                Weddings = BitConverter.ToUInt16(Data, IslandStatsBase + 0x04);
+                ChildrenBorn = BitConverter.ToUInt16(Data, IslandStatsBase + 0x06);
+                TravelersSent = BitConverter.ToUInt16(Data, IslandStatsBase + 0x08);
+                ProblemsSolved = BitConverter.ToUInt16(Data, IslandStatsBase + 0x0A);
+            }
+            if (BabiesFlagOffset < Data.Length) BabiesAllowed = (Data[BabiesFlagOffset] & 0x40) != 0;
+            if (SpotPassFlagOffset < Data.Length) SpotPassActive = (Data[SpotPassFlagOffset] & 0x02) != 0;
+            if (StreetPassFlagOffset < Data.Length) StreetPassActive = Data[StreetPassFlagOffset] != 0;
             for (int i = 0; i < 24 && BuildingsOffset + i < Data.Length; i++) IslandBuildings[i] = Data[BuildingsOffset + i];
             if (RenovationOffset < Data.Length) IslandRenovation = Data[RenovationOffset];
             bool tablesSane = TablesLookSane();

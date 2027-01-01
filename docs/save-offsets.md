@@ -122,3 +122,22 @@ On the 03:00 dump: 23 of 24 are non-zero and the only 0 is the Campground. Five 
 the 1/2 difference means is not established, so the editor shows both as built and writes
 nothing here. The 10 bytes at `0x1E4C3E` are the ranking boards and `0x1E4C79` is the
 apartment renovation level (0 on this save).
+
+## Island statistics and flags
+
+Base `0x1E4BBC`, six little-endian u16 counters, then the island name at +0x10 (which is the
+same `0x1E4BCC` the editor already writes, a good cross-check):
+
+| Offset | Counter |
+| --- | --- |
+| +0x00 | StreetPass encounters |
+| +0x02 | Travelers received |
+| +0x04 | Weddings |
+| +0x06 | Children born |
+| +0x08 | Travelers sent |
+| +0x0A | Problems solved |
+
+Flags: `0x1E4C70` bit 6 = babies allowed, `0x1E4C71` bit 1 = SpotPass, `0x1E4BE2` = StreetPass.
+
+Checked on both dumps: weddings 2 on each; problems solved 77 on the 22:37 dump and 86 on the
+03:00 dump, which is the kind of growth four hours of play would give.
