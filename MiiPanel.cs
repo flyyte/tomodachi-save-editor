@@ -185,7 +185,15 @@ namespace TomodachiWindows
             _level.Value = Math.Min(99, Math.Max(1, mii.Level));
             _fullness.Value = Math.Min(120, Math.Max(0, snapped));
 
-            _hint.Text = mii.HasProblem ? "Targets are optional for most problems." : "";
+            bool canEdit = save.KnownLayout;
+            _applyProblem.Enabled = canEdit;
+            _clearProblem.Enabled = canEdit;
+            _setFullness.Enabled = canEdit;
+            _setLevel.Enabled = canEdit;
+            _relationships.Enabled = canEdit;
+            _hint.Text = !canEdit
+                ? "This save is a different size than the verified EUR/USA save, so it opens read-only."
+                : (mii.HasProblem ? "Targets are optional for most problems." : "");
             UpdateTargetVisibility();
             LayoutAll();
         }

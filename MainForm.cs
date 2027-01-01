@@ -310,7 +310,9 @@ namespace TomodachiWindows
                 _pathLabel.Text = path;
                 _empty.Visible = false;
                 _warningLabel.Visible = false;
-                _statusLabel.Text = _save.Miis.Count + " residents loaded. Every change is backed up first.";
+                _statusLabel.Text = _save.KnownLayout
+                    ? _save.Miis.Count + " residents loaded. Every change is backed up first."
+                    : "Read-only: this save is " + _save.Data.Length + " bytes, not the verified " + SaveFile.KnownSize + ".";
                 _grid.Invalidate();
                 ShowSelected();
             }

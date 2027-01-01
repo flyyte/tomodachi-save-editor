@@ -51,7 +51,12 @@ namespace TomodachiWindows
         public const int RoomsPerFloor = 8;
         public const int Floors = 13;
 
+        public const int KnownSize = 0x1E4C98;
+
         public byte[] Data;
+
+        /// <summary>The editor only writes to the save size it has verified. Anything else opens read-only.</summary>
+        public bool KnownLayout => Data != null && Data.Length == KnownSize;
         public string Path;
         public DateTime LoadedWriteTime;
         public long LoadedSize;

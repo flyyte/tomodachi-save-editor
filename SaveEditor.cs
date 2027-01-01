@@ -20,6 +20,11 @@ namespace TomodachiWindows
         static void Guard(SaveFile save)
         {
             if (save == null) throw new InvalidOperationException("No save is loaded.");
+            if (!save.KnownLayout)
+                throw new InvalidOperationException(
+                    "This save is " + save.Data.Length + " bytes, and the editor only writes to the " +
+                    SaveFile.KnownSize + "-byte EUR/USA save it has verified.\n" +
+                    "It will open read-only so nothing is damaged.");
             if (save.ChangedOnDisk())
                 throw new InvalidOperationException(
                     "The save changed on disk since it was loaded.\nClose the game, press Reload, then try again.");
