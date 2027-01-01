@@ -194,12 +194,18 @@ namespace TomodachiWindows
             _problem.SelectedIndex = mii.HasProblem ? at + 1 : 0;
 
             _target.Items.Clear();
+            _targetSlots.Clear();
             _target.Items.Add("None");
-            foreach (var other in save.Miis) _target.Items.Add(other.Name + " (" + other.Slot + ")");
+            foreach (var other in save.Miis)
+            {
+                if (other.Slot == mii.Slot) continue;   // never offer the resident themselves
+                _target.Items.Add(other.Name + " (" + other.Slot + ")");
+                _targetSlots.Add(other.Slot);
+            }
             int tIdx = 0;
             if (mii.Target1 != 0xFFFF)
             {
-                int i = save.Miis.FindIndex(m => m.Slot == mii.Target1);
+                int i = _targetSlots.IndexOf(mii.Target1);
                 if (i >= 0) tIdx = i + 1;
             }
             _target.SelectedIndex = tIdx;
@@ -230,6 +236,7 @@ namespace TomodachiWindows
         }
 
         readonly List<KeyValuePair<ushort, string>> _offered = new List<KeyValuePair<ushort, string>>();
+        readonly List<int> _targetSlots = new List<int>();   // slot for each target row after "None"
 
         void BuildProblemList()
         {
@@ -350,11 +357,8 @@ namespace TomodachiWindows
                 }
                 else if (MiiTargets.Contains(id))
                 {
-                    if (_target.SelectedIndex > 0)
-                    {
-                        var other = _save.Miis[_target.SelectedIndex - 1];
-                        t1 = (ushort)other.Slot;
-                    }
+                    int pick = _target.SelectedIndex - 1;
+                    if (pick >= 0 && pick < _targetSlots.Count) t1 = (ushort)_targetSlots[pick];
                 }
                 else if (ItemTargets.Contains(id))
                 {
