@@ -25,7 +25,7 @@ namespace TomodachiWindows
             get
             {
                 if (!HasProblem) return "none";
-                int idx = ProblemId - 0x100;
+                int idx = ProblemId - 0x100 + 1;
                 if (idx >= 0 && idx < Problems.Names.Length) return Problems.Names[idx];
                 return "problem 0x" + ProblemId.ToString("X");
             }

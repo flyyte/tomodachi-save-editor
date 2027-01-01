@@ -140,12 +140,13 @@ namespace TomodachiWindows
             _problem.Items.Clear();
             _problem.Items.Add("None");
             foreach (var n in Problems.Names) _problem.Items.Add(n);
-            if (mii.HasProblem && mii.ProblemId - 0x100 >= Problems.Names.Length)
+            int nameIdx = mii.ProblemId - 0x100 + 1;
+            if (mii.HasProblem && nameIdx >= Problems.Names.Length)
                 _problem.Items.Add("Problem 0x" + mii.ProblemId.ToString("X"));
             if (mii.HasProblem)
             {
-                int idx = mii.ProblemId - 0x100;
-                _problem.SelectedIndex = idx < Problems.Names.Length ? idx + 1 : _problem.Items.Count - 1;
+                _problem.SelectedIndex = nameIdx >= 0 && nameIdx < Problems.Names.Length
+                    ? nameIdx + 1 : _problem.Items.Count - 1;
             }
             else
             {
@@ -174,9 +175,10 @@ namespace TomodachiWindows
         ushort SelectedProblemId()
         {
             int idx = _problem.SelectedIndex;
-            if (idx <= 0) return 0;
+            if (idx <= 1) return 0;                                  // "None" or the list's own "Nothing"
             if (idx > Problems.Names.Length && _mii != null) return _mii.ProblemId;
-            return (ushort)(0x100 + idx - 1);
+            // TLSE's table: list entry i (0-based, entry 0 is id 0) is stored as 0x100 + i - 1
+            return (ushort)(0x100 + (idx - 1) - 1);
         }
 
         void UpdateTargetVisibility()
