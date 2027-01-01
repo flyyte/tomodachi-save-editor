@@ -91,6 +91,8 @@ namespace TomodachiWindows
             body.Controls.Add(_list);
 
             var bar = new Panel { Dock = DockStyle.Bottom, Height = 58, BackColor = PanelBg, Padding = new Padding(16, 14, 16, 14) };
+            var undo = FlatButton("Undo last change", 0, 14, 136);
+            undo.Click += (s, e) => UndoLast();
             var backupNow = FlatButton("Back up now", 0, 14, 118);
             backupNow.Click += (s, e) => BackupNow();
             _restoreBtn = FlatButton("Restore", 0, 14, 96);
@@ -99,11 +101,11 @@ namespace TomodachiWindows
             _deleteBtn.Click += (s, e) => DeleteSelected();
             var close = FlatButton("Close", 0, 14, 84);
             close.Click += (s, e) => Close();
-            bar.Controls.AddRange(new Control[] { backupNow, _restoreBtn, _deleteBtn, close });
+            bar.Controls.AddRange(new Control[] { undo, backupNow, _restoreBtn, _deleteBtn, close });
             bar.Resize += (s, e) =>
             {
                 int x = bar.ClientSize.Width - 16;
-                foreach (var b in new Control[] { close, _deleteBtn, _restoreBtn, backupNow })
+                foreach (var b in new Control[] { close, _deleteBtn, _restoreBtn, backupNow, undo })
                 {
                     x -= b.Width;
                     b.Location = new Point(x, 14);
@@ -162,6 +164,32 @@ namespace TomodachiWindows
             bool has = _list.SelectedItems.Count > 0;
             _restoreBtn.Enabled = has;
             _deleteBtn.Enabled = has;
+        }
+
+        void UndoLast()
+        {
+            var items = BackupManager.List(_savePath);
+            if (items.Count == 0)
+            {
+                MessageBox.Show(this, "There is nothing to undo yet.", "Undo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var newest = items[0];
+            if (MessageBox.Show(this,
+                "Put the save back to how it was at " + newest.WhenText + "?\n\n" +
+                "That is the newest backup, so it undoes the last change. The current save is copied aside first.",
+                "Undo last change", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try
+            {
+                BackupManager.Restore(newest.Path, _savePath);
+                Restored?.Invoke();
+                Reload();
+                MessageBox.Show(this, "Undone. The save is back to " + newest.WhenText + ".", "Undo");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Could not undo:\n" + ex.Message, "Undo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         void BackupNow()
