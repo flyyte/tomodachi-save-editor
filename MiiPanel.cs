@@ -26,6 +26,8 @@ namespace TomodachiWindows
 
         SaveFile _save;
         MiiInfo _mii;
+        readonly List<ushort> _ids = new List<ushort>();   // problem id for each picker row after "None"
+        readonly HashSet<ushort> _unsafe = new HashSet<ushort>();
 
         Label _name, _sub, _hint;
         Label _problemLbl, _targetLbl, _itemLbl, _fullLbl;
@@ -59,8 +61,7 @@ namespace TomodachiWindows
                 DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat,
                 BackColor = Card, ForeColor = TextMain, Font = new Font("Segoe UI", 9f), Height = 24
             };
-            _problem.Items.Add("None");
-            foreach (var n in Problems.Names) _problem.Items.Add(n);
+            BuildProblemList();
             _problem.DropDownWidth = 420;
             _problem.SelectedIndexChanged += (s, e) => { UpdateTargetVisibility(); LayoutAll(); };
 
@@ -140,18 +141,19 @@ namespace TomodachiWindows
             _problem.Items.Clear();
             _problem.Items.Add("None");
             foreach (var n in Problems.Names) _problem.Items.Add(n);
-            int nameIdx = mii.ProblemId - 0x100 + 1;
-            if (mii.HasProblem && nameIdx >= Problems.Names.Length)
-                _problem.Items.Add("Problem 0x" + mii.ProblemId.ToString("X"));
-            if (mii.HasProblem)
+            // rebuild the row list, adding an explicit entry for an id the picker does not offer
+            _problem.Items.Clear();
+            _problem.Items.Add("None");
+            _ids.Clear();
+            for (int i = 0; i < _offered.Count; i++) { _ids.Add(_offered[i].Key); _problem.Items.Add(_offered[i].Value); }
+            int at = mii.HasProblem ? _ids.IndexOf(mii.ProblemId) : -1;
+            if (mii.HasProblem && at < 0)
             {
-                _problem.SelectedIndex = nameIdx >= 0 && nameIdx < Problems.Names.Length
-                    ? nameIdx + 1 : _problem.Items.Count - 1;
+                _problem.Items.Add("Problem 0x" + mii.ProblemId.ToString("X") + " (not editable here)");
+                at = _ids.Count;
+                _ids.Add(mii.ProblemId);
             }
-            else
-            {
-                _problem.SelectedIndex = 0;
-            }
+            _problem.SelectedIndex = mii.HasProblem ? at + 1 : 0;
 
             _target.Items.Clear();
             _target.Items.Add("None");
@@ -172,13 +174,32 @@ namespace TomodachiWindows
             LayoutAll();
         }
 
+        readonly List<KeyValuePair<ushort, string>> _offered = new List<KeyValuePair<ushort, string>>();
+
+        void BuildProblemList()
+        {
+            // The picker only offers problems the app can write completely: ones that need
+            // no parameter, plus the ones that take another Mii. Item-parameter problems
+            // (food, clothes, hats) are left out on purpose: writing one without a valid
+            // item id is what softlocks the game.
+            _offered.Clear();
+            for (int i = 1; i < Problems.Names.Length; i++)
+            {
+                ushort id = (ushort)(0x100 + i - 1);
+                if (ItemTargets.Contains(id)) continue;
+                // needs two different Miis: the picker can only supply one
+                string nm = Problems.Names[i];
+                int first = nm.IndexOf("{Mii}", StringComparison.Ordinal);
+                if (first >= 0 && nm.IndexOf("{Mii}", first + 5, StringComparison.Ordinal) >= 0) continue;
+                _offered.Add(new KeyValuePair<ushort, string>(id, nm));
+            }
+        }
+
         ushort SelectedProblemId()
         {
             int idx = _problem.SelectedIndex;
-            if (idx <= 1) return 0;                                  // "None" or the list's own "Nothing"
-            if (idx > Problems.Names.Length && _mii != null) return _mii.ProblemId;
-            // TLSE's table: list entry i (0-based, entry 0 is id 0) is stored as 0x100 + i - 1
-            return (ushort)(0x100 + (idx - 1) - 1);
+            if (idx <= 0 || idx - 1 >= _ids.Count) return 0;
+            return _ids[idx - 1];
         }
 
         void UpdateTargetVisibility()
@@ -263,6 +284,15 @@ namespace TomodachiWindows
                 else if (ItemTargets.Contains(id))
                 {
                     t1 = (ushort)_item.Value;
+                }
+
+                if (MiiTargets.Contains(id) && t1 == 0xFFFF)
+                {
+                    MessageBox.Show(this,
+                        "Pick the other resident for this problem first.\n" +
+                        "Writing it without one is what makes the game hang.",
+                        "Not allowed", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
                 }
 
                 if (t1 != 0xFFFF && MiiTargets.Contains(id))
