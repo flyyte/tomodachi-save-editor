@@ -14,6 +14,8 @@ namespace TomodachiWindows
         public int Experience;
         public int Money;
         public string Catchphrase = "";
+        public int[] Voice = new int[5];        // 0..100 each
+        public int[] Personality = new int[5];  // 1..8 each
         public string[] MoodPhrases = new string[4];   // happy, mad, sad, worried
         public byte[] Gestures = new byte[5];          // catchphrase, happy, mad, sad, worried
         public ushort ProblemId;
@@ -66,6 +68,8 @@ namespace TomodachiWindows
         public const int IslandNameOffset = 0x1E4BCC;   // 10 UTF-16 characters
         public const int IslandNameAlt = 0x1E4BF6;      // the same name again, kept in step
         public const int IslandNameChars = 10;
+        public const int VoiceOffset = 0x1D7A;      // five values, 0..100
+        public const int PersonalityOffset = 0x1D80; // five values, 1..8
         public const int GestureBase = 0x1F16;         // 5 bytes: catchphrase + four moods
         public const int ProblemBase = 0x29AC0;
         public const int ProblemStride = 0x100;
@@ -148,6 +152,13 @@ namespace TomodachiWindows
                         sb2.Append(ch);
                     }
                     m.MoodPhrases[k] = sb2.ToString();
+                }
+                for (int k = 0; k < 5; k++)
+                {
+                    int vo = rec + (VoiceOffset - MiiBase) + k;
+                    if (vo < Data.Length) m.Voice[k] = Data[vo];
+                    int pe = rec + (PersonalityOffset - MiiBase) + k;
+                    if (pe < Data.Length) m.Personality[k] = Data[pe];
                 }
                 int gb = rec + (GestureBase - MiiBase);
                 if (gb + 5 <= Data.Length) for (int k = 0; k < 5; k++) m.Gestures[k] = Data[gb + k];

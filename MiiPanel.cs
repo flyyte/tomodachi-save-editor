@@ -37,12 +37,16 @@ namespace TomodachiWindows
         NumericUpDown _item, _fullness, _level, _money;
 
         Button _applyProblem, _clearProblem, _setFullness, _relationships, _setLevel, _setMoney, _setCp;
+        NumericUpDown[] _voice, _pers;
+        readonly Label[] _voiceLabels = new Label[5];
+        readonly Label[] _persLabels = new Label[5];
+        Button _setVoice;
         Panel _sep1, _sep2;
 
         // collapsible sections
-        readonly bool[] _open = { true, true, false, false, false };
+        readonly bool[] _open = { true, true, false, false, false, false };
         Label[] _headers;
-        static readonly string[] SectionNames = { "Problem", "Status", "Phrases", "Foods", "Relationships" };
+        static readonly string[] SectionNames = { "Problem", "Status", "Phrases", "Foods", "Relationships", "Voice" };
 
         public event Action<string> Saved;
         public event Action RelationshipsRequested;
@@ -132,6 +136,24 @@ namespace TomodachiWindows
             _relationships = FlatButton("Edit relationships");
             _relationships.Click += (s, e) => RelationshipsRequested?.Invoke();
 
+            _voice = new NumericUpDown[5];
+            _pers = new NumericUpDown[5];
+            for (int i = 0; i < 5; i++)
+            {
+                _voice[i] = new NumericUpDown
+                {
+                    Minimum = 0, Maximum = 100, BackColor = Card, ForeColor = TextMain,
+                    BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9f), Width = 60
+                };
+                _pers[i] = new NumericUpDown
+                {
+                    Minimum = 1, Maximum = 8, BackColor = Card, ForeColor = TextMain,
+                    BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9f), Width = 60
+                };
+            }
+            _setVoice = FlatButton("Set voice");
+            _setVoice.Click += (s2, e2) => ApplyVoice();
+
             _headers = new Label[SectionNames.Length];
             for (int i = 0; i < SectionNames.Length; i++)
             {
@@ -151,8 +173,10 @@ namespace TomodachiWindows
                 _applyProblem, _clearProblem, _sep2, _lvlLbl, _level, _setLevel, _xpLbl,
                 _moneyLbl, _money, _setMoney, _setCp,
                 _fullLbl, _fullness, _setFullness,
-                _applyLikes, _relationships, _hint
+                _applyLikes, _relationships, _hint, _setVoice
             });
+            foreach (var c in _voice) Controls.Add(c);
+            foreach (var c in _pers) Controls.Add(c);
             foreach (var h in _headers) Controls.Add(h);
             UpdateHeaders();
         }
@@ -254,6 +278,11 @@ namespace TomodachiWindows
             _money.Value = Math.Min(99999, Math.Max(0, mii.Money));
             _fullness.Value = Math.Min(120, Math.Max(0, snapped));
 
+            for (int i = 0; i < 5; i++)
+            {
+                _voice[i].Value = Math.Min(100, Math.Max(0, mii.Voice[i]));
+                _pers[i].Value = Math.Min(8, Math.Max(1, mii.Personality[i]));
+            }
             bool canEdit = save.KnownLayout;
             _applyProblem.Enabled = canEdit;
             _clearProblem.Enabled = canEdit;
@@ -263,6 +292,9 @@ namespace TomodachiWindows
             _setCp.Enabled = canEdit;
             _relationships.Enabled = canEdit;
             _applyLikes.Enabled = canEdit;
+            _setVoice.Enabled = canEdit;
+            foreach (var c in _voice) c.Enabled = canEdit;
+            foreach (var c in _pers) c.Enabled = canEdit;
 
             _hint.Text = !canEdit
                 ? "This save is a different size than the verified EUR/USA save, so it opens read-only."
@@ -377,6 +409,41 @@ namespace TomodachiWindows
                 }
             }
 
+            // 5: Voice and personality
+            _headers[5].SetBounds(pad, y, w, 20); y += 24;
+            SetVisible(_open[5], _setVoice);
+            foreach (var c in _voice) SetVisible(_open[5], c);
+            foreach (var c in _pers) SetVisible(_open[5], c);
+            if (_open[5])
+            {
+                int cell = Math.Max(58, (w - 40) / 5);
+                string[] vn = { "Pitch", "Speed", "Quality", "Tone", "Accent" };
+                for (int i = 0; i < 5; i++)
+                {
+                    int cx = pad + i * (cell + 8);
+                    var vl = new Label { Text = vn[i], ForeColor = TextDim, Font = new Font("Segoe UI", 7.5f), AutoSize = false, Height = 14 };
+                    vl.SetBounds(cx, y, cell, 14);
+                    if (vl.Parent == null) Controls.Add(vl);
+                    vl.Visible = true;
+                    _voiceLabels[i] = vl;
+                    _voice[i].SetBounds(cx, y + 15, Math.Min(60, cell), 24);
+                    _pers[i].SetBounds(cx, y + 62, Math.Min(60, cell), 24);
+                    var pl = new Label { Text = "Trait " + (i + 1), ForeColor = TextDim, Font = new Font("Segoe UI", 7.5f), AutoSize = false, Height = 14 };
+                    pl.SetBounds(cx, y + 47, cell, 14);
+                    if (pl.Parent == null) Controls.Add(pl);
+                    pl.Visible = true;
+                    _persLabels[i] = pl;
+                }
+                y += 92;
+                _setVoice.SetBounds(pad, y, 120, 26);
+                y += 32;
+            }
+            else
+            {
+                foreach (var l in _voiceLabels) if (l != null) l.Visible = false;
+                foreach (var l in _persLabels) if (l != null) l.Visible = false;
+            }
+
             _hint.SetBounds(pad, y, w, 16);
             AutoScrollMinSize = new Size(0, y + 24);
         }
@@ -395,6 +462,23 @@ namespace TomodachiWindows
         void Report(string message)
         {
             Saved?.Invoke(message);
+        }
+
+        void ApplyVoice()
+        {
+            if (_save == null || _mii == null) return;
+            try
+            {
+                var v = new int[5];
+                var p = new int[5];
+                for (int i = 0; i < 5; i++) { v[i] = (int)_voice[i].Value; p[i] = (int)_pers[i].Value; }
+                string backup = SaveEditor.SetVoice(_save, _mii.Slot, v, p);
+                Report("Voice saved. Backup: " + System.IO.Path.GetFileName(backup));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Could not save", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         void ApplyProblem()

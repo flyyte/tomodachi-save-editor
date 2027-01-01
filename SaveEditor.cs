@@ -260,6 +260,19 @@ namespace TomodachiWindows
             return Commit(save, "island-name");
         }
 
+        /// <summary>Writes the five voice values (0..100) and five personality values (1..8).</summary>
+        public static string SetVoice(SaveFile save, int slot, int[] voice, int[] personality)
+        {
+            Guard(save);
+            int rec = SaveFile.MiiBase + slot * SaveFile.MiiStride;
+            for (int k = 0; k < 5; k++)
+            {
+                save.Data[rec + (SaveFile.VoiceOffset - SaveFile.MiiBase) + k] = (byte)Math.Max(0, Math.Min(100, voice[k]));
+                save.Data[rec + (SaveFile.PersonalityOffset - SaveFile.MiiBase) + k] = (byte)Math.Max(1, Math.Min(8, personality[k]));
+            }
+            return Commit(save, "voice");
+        }
+
         public static string SetPhrases(SaveFile save, int slot, string[] phrases, byte[] gestures)
         {
             Guard(save);

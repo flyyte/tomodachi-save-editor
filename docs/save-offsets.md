@@ -98,3 +98,13 @@ Ids 0x100..0x190 are the game's interaction list. Anything above that - seen as 
 
 The editor shows these as "Away / busy (0xNNN)", gives them no problem dot, does not count
 them as problems, never clears them, and random problems skip those residents.
+
+## Voice and personality
+
+| Offset | Field |
+| --- | --- |
+| +0x1D7A..+0x1D7E | Five voice values, 0..100 (pitch, speed, quality, tone, accent) |
+| +0x1D7F | Not a voice value - reads 0 or 1 and is left untouched |
+| +0x1D80..+0x1D84 | Five personality values, 1..8 |
+
+Read on the 03:00 dump: Rec voice 26,44,73,0,100 with personality 7,8,2,4,1.
