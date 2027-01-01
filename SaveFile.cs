@@ -17,7 +17,7 @@ namespace TomodachiWindows
         public int Floor;   // 1-based
         public int Room;    // 1..8 within the floor
 
-        public bool HasProblem => ProblemId >= 0x100 && ProblemState != 0;
+        public bool HasProblem => ProblemId >= 0x100;
         public int Apartment => Floor * 100 + Room;
 
         public string ProblemName
@@ -43,6 +43,9 @@ namespace TomodachiWindows
         public const int ProblemStride = 0x100;
         public const int FloorTable = 0x1E4C20;
         public const int RoomTable = 0x1E4C78;
+        public const int RelationshipBase = 0x299F0;
+        public const int RelationshipStride = 0x100;
+        public const int RelationshipTypeOffset = 0x64;
         public const int RoomsPerFloor = 8;
         public const int Floors = 13;
 
@@ -132,10 +135,27 @@ namespace TomodachiWindows
             return sb.ToString().Trim();
         }
 
+        public int RelationshipValue(int from, int to)
+        {
+            int off = RelationshipBase + from * RelationshipStride + to;
+            return off < Data.Length ? Data[off] : 0;
+        }
+
+        public int RelationshipType(int from, int to)
+        {
+            int off = RelationshipBase + from * RelationshipStride + RelationshipTypeOffset + to;
+            return off < Data.Length ? Data[off] : 0;
+        }
+
         public MiiInfo MiiAt(int floor, int room)
         {
             foreach (var m in Miis) if (m.Floor == floor && m.Room == room) return m;
             return null;
+        }
+
+        public void Refresh()
+        {
+            Parse();
         }
 
         public bool ChangedOnDisk()

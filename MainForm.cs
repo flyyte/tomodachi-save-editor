@@ -49,7 +49,8 @@ namespace TomodachiWindows
         Label _titleLabel, _pathLabel, _statusLabel, _warningLabel;
         Panel _top;
         Button _openBtn, _reloadBtn, _backupBtn;
-        BufferedPanel _grid, _info;
+        BufferedPanel _grid;
+        MiiPanel _info;
         System.Windows.Forms.Timer _watch;
         const int RoomsPerFloor = SaveFile.RoomsPerFloor;
 
@@ -113,8 +114,9 @@ namespace TomodachiWindows
             _grid.MouseLeave += (s, e) => { _hoverFloor = -1; _hoverRoom = -1; _grid.Invalidate(); };
             _grid.MouseClick += GridClick;
 
-            _info = new BufferedPanel { Dock = DockStyle.Right, Width = InfoWidth, BackColor = PanelBg };
-            _info.Paint += InfoPaint;
+            _info = new MiiPanel { Dock = DockStyle.Right, Width = InfoWidth, BackColor = PanelBg };
+            _info.Saved += AfterWrite;
+            _info.RelationshipsRequested += ShowRelationships;
 
             Controls.Add(_grid);
             Controls.Add(_info);
@@ -196,7 +198,7 @@ namespace TomodachiWindows
                 _warningLabel.Visible = false;
                 _statusLabel.Text = _save.Miis.Count + " residents, read-only preview";
                 _grid.Invalidate();
-                _info.Invalidate();
+                ShowSelected();
             }
             catch (Exception ex)
             {
@@ -324,72 +326,41 @@ namespace TomodachiWindows
             var mii = _save.MiiAt(f, r);
             if (mii == null) return;
             _selFloor = f; _selRoom = r; _selMii = _save.Miis.IndexOf(mii);
-            _grid.Invalidate(); _info.Invalidate();
+            _grid.Invalidate(); ShowSelected();
         }
 
-        void InfoPaint(object sender, PaintEventArgs e)
+        void ShowSelected()
         {
-            var g = e.Graphics;
-            g.Clear(PanelBg);
-            int left = 20;
-            int width = Math.Max(60, _info.ClientSize.Width - left * 2);
+            if (_save == null || _selMii < 0 || _selMii >= _save.Miis.Count) { _info.ShowMii(null, null); return; }
+            _info.ShowMii(_save, _save.Miis[_selMii]);
+        }
 
-            if (_save == null || _selMii < 0 || _selMii >= _save.Miis.Count)
+        void AfterWrite(string message)
+        {
+            if (_save == null) return;
+            int slot = _selMii >= 0 && _selMii < _save.Miis.Count ? _save.Miis[_selMii].Slot : -1;
+            _save.Refresh();
+            var again = slot >= 0 ? _save.Miis.FirstOrDefault(m => m.Slot == slot) : null;
+            if (again != null)
             {
-                TextRenderer.DrawText(g, "Pick a window", new Font("Segoe UI", 11f), new Point(left, 24), TextDim);
-                return;
+                _selMii = _save.Miis.IndexOf(again);
+                _selFloor = again.Floor;
+                _selRoom = again.Room;
             }
-
-            var mii = _save.Miis[_selMii];
-            int y = 22;
-
-            TextRenderer.DrawText(g, mii.Name, new Font("Segoe UI Semibold", 17f),
-                new Rectangle(left, y, width, 30), TextMain,
-                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
-            y += 34;
-
-            TextRenderer.DrawText(g, "Apartment " + mii.Apartment + ", slot " + mii.Slot,
-                new Font("Segoe UI", 9f), new Rectangle(left, y, width, 18), TextDim,
-                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
-            y += 32;
-
-            y = DrawRow(g, "Problem", mii.HasProblem ? mii.ProblemName : "None", y, left, width);
-            y = DrawRow(g, "Needs", mii.HasProblem ? TargetText(mii) : "-", y, left, width);
-            y = DrawRow(g, "Fullness", mii.Fullness.ToString(), y, left, width);
+            _statusLabel.Text = message;
+            _warningLabel.Visible = false;
+            _grid.Invalidate();
+            ShowSelected();
         }
 
-        int DrawRow(Graphics g, string label, string value, int y, int left, int width)
+        void ShowRelationships()
         {
-            var labelFont = new Font("Segoe UI", 8.75f);
-            var valueFont = new Font("Segoe UI", 9.25f);
-            const int labelCol = 78;
-
-            TextRenderer.DrawText(g, label, labelFont, new Point(left, y + 1), TextDim,
-                TextFormatFlags.NoPadding);
-
-            int valueWidth = Math.Max(40, width - labelCol);
-            var flags = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding;
-            var measured = TextRenderer.MeasureText(g, value, valueFont, new Size(valueWidth, int.MaxValue), flags);
-            int lineHeight = Math.Max(measured.Height, 18);
-
-            TextRenderer.DrawText(g, value, valueFont,
-                new Rectangle(left + labelCol, y, valueWidth, lineHeight), TextMain, flags);
-
-            return y + lineHeight + 8;
-        }
-
-        string TargetText(MiiInfo mii)
-        {
-            string T(ushort v)
+            if (_save == null || _selMii < 0 || _selMii >= _save.Miis.Count) return;
+            using (var dlg = new RelationshipForm(_save, _save.Miis[_selMii]))
             {
-                if (v == 0xFFFF) return "Nothing";
-                if (v < 100) return _save.Miis.FirstOrDefault(x => x.Slot == v)?.Name ?? ("Mii " + v);
-                int idx = v - 0x100;
-                if (idx >= 0 && idx < Problems.Names.Length) return Problems.Names[idx];
-                return "0x" + v.ToString("X");
+                dlg.Saved += AfterWrite;
+                dlg.ShowDialog(this);
             }
-            if (mii.Target1 == mii.Target2) return T(mii.Target1);
-            return T(mii.Target1) + ", " + T(mii.Target2);
         }
     }
 
