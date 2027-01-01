@@ -22,6 +22,7 @@ namespace TomodachiWindows
         public ushort Target2;
         public int Floor;   // 1-based
         public int Room;    // 1..8 within the floor
+        public int ApartmentIndex;
 
         public bool HasProblem => ProblemId >= 0x100;
         public int Apartment => Floor * 100 + Room;
@@ -58,8 +59,9 @@ namespace TomodachiWindows
         public const int GestureBase = 0x1F16;         // 5 bytes: catchphrase + four moods
         public const int ProblemBase = 0x29AC0;
         public const int ProblemStride = 0x100;
-        public const int FloorTable = 0x1E4C20;
+        public const int FloorTable = 0x1E4C20;   // not the apartment assignment; kept for the size check only
         public const int RoomTable = 0x1E4C78;
+        public const int ApartmentOffset = 0x22A8; // apartment index 0..99, floor/room follow from it
         public const int FavouriteBase = 0x22A0;   // Favourite #1..#3, 2 bytes each
         public const int WorstBase = 0x229C;       // Worst / Worst Ever (unverified order)
         public const int DiscoveredFoods = 0x1F30; // 32-byte bitmask of foods this Mii has eaten
@@ -98,6 +100,7 @@ namespace TomodachiWindows
             Miis.Clear();
             IslandName = ReadUtf16(Data, IslandNameOffset, IslandNameChars);
             bool tablesSane = TablesLookSane();
+            _ = tablesSane;
             for (int i = 0; i < MiiCount; i++)
             {
                 int rec = MiiBase + i * MiiStride;
@@ -148,16 +151,14 @@ namespace TomodachiWindows
                     m.Target1 = BitConverter.ToUInt16(Data, pr + 4);
                     m.Target2 = BitConverter.ToUInt16(Data, pr + 6);
                 }
-                if (tablesSane)
-                {
-                    m.Floor = Data[FloorTable + i] + 1;
-                    m.Room = Data[RoomTable + i] + 1;
-                }
-                else
-                {
-                    m.Floor = i / RoomsPerFloor + 1;
-                    m.Room = i % RoomsPerFloor + 1;
-                }
+                // The apartment is the byte at 0x22A8: 0..99, floor = index / 8 + 1, room = index % 8 + 1.
+                // Checked against the in-game map: Phony 104, Dyle 201, Charlie 202 all land right.
+                int apt = rec + (ApartmentOffset - MiiBase);
+                int idx = apt < Data.Length ? Data[apt] : i;
+                if (idx > 99) idx = i;
+                m.ApartmentIndex = idx;
+                m.Floor = idx / RoomsPerFloor + 1;
+                m.Room = idx % RoomsPerFloor + 1;
                 if (m.Floor < 1 || m.Floor > Floors) m.Floor = i / RoomsPerFloor + 1;
                 if (m.Room < 1 || m.Room > RoomsPerFloor) m.Room = i % RoomsPerFloor + 1;
                 Miis.Add(m);

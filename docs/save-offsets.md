@@ -75,3 +75,13 @@ Two copies of the same 20-byte field (10 UTF-16 characters), kept in step:
 | +0x1E4BF6 | The same island name again |
 
 Read as "Flyte" on the 03:00 dump. The editor writes both, so the two copies can never disagree.
+
+## Apartment assignment
+
+The apartment is a single byte in the resident record at `+0x22A8`: an index 0..99.
+Floor = index / 8 + 1, room = index % 8 + 1. Checked against the in-game apartment map:
+Phony index 3 -> 104, Dyle index 8 -> 201, Charlie index 9 -> 202.
+
+The two 100-byte tables at `0x1E4C20` and `0x1E4C78` are **not** the apartment assignment -
+using them put Phony in 304 and Charlie in 208. They are only used now as part of the
+"is this our layout" size check.
