@@ -312,7 +312,7 @@ namespace TomodachiWindows
         void BuildIslandView()
         {
             _islandView = new Panel { Dock = DockStyle.Fill, BackColor = Bg, Visible = false };
-            var card = new Panel { BackColor = PanelBg, Location = new Point(28, 24), Size = new Size(520, 210) };
+            var card = new Panel { BackColor = PanelBg, Location = new Point(28, 24), Size = new Size(520, 240) };
             card.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, card.ClientRectangle, Border, ButtonBorderStyle.Solid);
 
             var title = new Label { Text = "Island", ForeColor = TextMain, Font = new Font("Segoe UI Semibold", 12f), AutoSize = true, Location = new Point(18, 16) };
@@ -324,8 +324,12 @@ namespace TomodachiWindows
             };
             _islandSave = FlatButton("Save name", 326, 73, 100);
             _islandSave.Click += (s, e) => SaveIslandName();
-            _islandFacts = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Location = new Point(18, 116), Size = new Size(480, 70) };
-            card.Controls.AddRange(new Control[] { title, _islandNameLbl, _islandNameBox, _islandSave, _islandFacts });
+            _islandFacts = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Location = new Point(18, 116), Size = new Size(480, 40) };
+            var clearAll = FlatButton("Clear all problems", 18, 162, 150);
+            clearAll.Click += (s2, e2) => ClearAll();
+            var randomAll = FlatButton("Random problems for everyone", 176, 162, 190);
+            randomAll.Click += (s2, e2) => RandomAll();
+            card.Controls.AddRange(new Control[] { title, _islandNameLbl, _islandNameBox, _islandSave, _islandFacts, clearAll, randomAll });
             _islandView.Controls.Add(card);
         }
 

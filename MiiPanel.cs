@@ -41,12 +41,13 @@ namespace TomodachiWindows
         readonly Label[] _voiceLabels = new Label[5];
         readonly Label[] _persLabels = new Label[5];
         Button _setVoice;
+        Label _lookText;
         Panel _sep1, _sep2;
 
         // collapsible sections
-        readonly bool[] _open = { true, true, false, false, false, false };
+        readonly bool[] _open = { true, true, false, false, false, false, false };
         Label[] _headers;
-        static readonly string[] SectionNames = { "Problem", "Status", "Phrases", "Foods", "Relationships", "Voice" };
+        static readonly string[] SectionNames = { "Problem", "Status", "Phrases", "Foods", "Relationships", "Voice", "Look" };
 
         public event Action<string> Saved;
         public event Action RelationshipsRequested;
@@ -154,6 +155,7 @@ namespace TomodachiWindows
             _setVoice = FlatButton("Set voice");
             _setVoice.Click += (s2, e2) => ApplyVoice();
 
+            _lookText = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Height = 52 };
             _headers = new Label[SectionNames.Length];
             for (int i = 0; i < SectionNames.Length; i++)
             {
@@ -173,7 +175,7 @@ namespace TomodachiWindows
                 _applyProblem, _clearProblem, _sep2, _lvlLbl, _level, _setLevel, _xpLbl,
                 _moneyLbl, _money, _setMoney, _setCp,
                 _fullLbl, _fullness, _setFullness,
-                _applyLikes, _relationships, _hint, _setVoice
+                _applyLikes, _relationships, _hint, _setVoice, _lookText
             });
             foreach (var c in _voice) Controls.Add(c);
             foreach (var c in _pers) Controls.Add(c);
@@ -278,6 +280,11 @@ namespace TomodachiWindows
             _money.Value = Math.Min(99999, Math.Max(0, mii.Money));
             _fullness.Value = Math.Min(120, Math.Max(0, snapped));
 
+            string cl = mii.ClothesId == 0 ? "none" : "#" + mii.ClothesId;
+            string ha = mii.HatId == 0xFFFF ? "none" : "#" + mii.HatId;
+            string it2 = mii.InteriorId == 0 ? "none" : "#" + mii.InteriorId;
+            _lookText.Text = "Clothes " + cl + "\r\nHat " + ha + "\r\nRoom interior " + it2
+                + "\r\nThe save stores item ids, not names.";
             for (int i = 0; i < 5; i++)
             {
                 _voice[i].Value = Math.Min(100, Math.Max(0, mii.Voice[i]));
@@ -442,6 +449,15 @@ namespace TomodachiWindows
             {
                 foreach (var l in _voiceLabels) if (l != null) l.Visible = false;
                 foreach (var l in _persLabels) if (l != null) l.Visible = false;
+            }
+
+            // 6: Look (read only - the save holds item ids, not names)
+            _headers[6].SetBounds(pad, y, w, 20); y += 24;
+            _lookText.Visible = _open[6];
+            if (_open[6])
+            {
+                _lookText.SetBounds(pad, y, w, 52);
+                y += 56;
             }
 
             _hint.SetBounds(pad, y, w, 16);

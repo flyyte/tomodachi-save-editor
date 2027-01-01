@@ -14,6 +14,7 @@ namespace TomodachiWindows
         public int Experience;
         public int Money;
         public string Catchphrase = "";
+        public int ClothesId, HatId, InteriorId;
         public int[] Voice = new int[5];        // 0..100 each
         public int[] Personality = new int[5];  // 1..8 each
         public string[] MoodPhrases = new string[4];   // happy, mad, sad, worried
@@ -68,6 +69,9 @@ namespace TomodachiWindows
         public const int IslandNameOffset = 0x1E4BCC;   // 10 UTF-16 characters
         public const int IslandNameAlt = 0x1E4BF6;      // the same name again, kept in step
         public const int IslandNameChars = 10;
+        public const int ClothesOffset = 0x1D42;      // raw item id, 0 = none
+        public const int HatOffset = 0x1D44;          // raw item id, 0xFFFF = none
+        public const int InteriorOffset = 0x1F20;     // room interior id
         public const int VoiceOffset = 0x1D7A;      // five values, 0..100
         public const int PersonalityOffset = 0x1D80; // five values, 1..8
         public const int GestureBase = 0x1F16;         // 5 bytes: catchphrase + four moods
@@ -153,6 +157,12 @@ namespace TomodachiWindows
                     }
                     m.MoodPhrases[k] = sb2.ToString();
                 }
+                int cl = rec + (ClothesOffset - MiiBase);
+                if (cl + 2 <= Data.Length) m.ClothesId = BitConverter.ToUInt16(Data, cl);
+                int ha = rec + (HatOffset - MiiBase);
+                if (ha + 2 <= Data.Length) m.HatId = BitConverter.ToUInt16(Data, ha);
+                int it = rec + (InteriorOffset - MiiBase);
+                if (it + 2 <= Data.Length) m.InteriorId = BitConverter.ToUInt16(Data, it);
                 for (int k = 0; k < 5; k++)
                 {
                     int vo = rec + (VoiceOffset - MiiBase) + k;
