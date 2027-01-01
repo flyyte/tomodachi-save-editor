@@ -4,11 +4,13 @@ A small Windows app for inspecting and editing **Tomodachi Life** (3DS) save fil
 
 Clean, fast, single executable. No install, no Python, no spreadsheets.
 
-## What it does today (v0.2, read-only)
+## What it does today (v0.3, read-only)
 
 - Finds `savedataArc.txt` automatically under `%APPDATA%\Azahar`, or open one by hand
 - Apartment view: 13 floors x 8 rooms, residents placed using the save's own floor/room tables
 - Vacant rooms drawn dark, so the building matches what you see in game
+- Scales to the window: cells shrink and the panel text wraps instead of getting cut off
+- A resident with an open problem gets a small amber dot in the corner of their window
 - Resident panel: name, apartment number, current problem, needs, fullness
 - Double-buffered drawing: no flicker on hover or resize
 
@@ -43,8 +45,9 @@ Offsets are for the EUR/USA `savedataArc.txt` (title `000400000008C400`). See [d
 
 ## Roadmap
 
-- v0.3: editing core (problem set/clear, friendship and relationship values), timestamped backups before every write
-- v0.4: items, island settings, money
+- v0.3: responsive layout, quieter problem indicator
+- v0.4: editing core (problem set/clear, friendship and relationship values), timestamped backups before every write
+- v0.5: items, island settings, money
 - later: concerts, photos, exports
 
 ## Credits

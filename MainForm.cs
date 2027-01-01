@@ -24,32 +24,47 @@ namespace TomodachiWindows
         static readonly Color Bg = Color.FromArgb(24, 24, 27);
         static readonly Color PanelBg = Color.FromArgb(31, 31, 35);
         static readonly Color Card = Color.FromArgb(39, 39, 42);
+        static readonly Color CardSel = Color.FromArgb(46, 46, 51);
         static readonly Color Vacant = Color.FromArgb(28, 28, 31);
         static readonly Color Border = Color.FromArgb(63, 63, 70);
+        static readonly Color BorderHover = Color.FromArgb(140, 140, 150);
+        static readonly Color BorderVacant = Color.FromArgb(45, 45, 50);
         static readonly Color TextMain = Color.FromArgb(228, 228, 231);
         static readonly Color TextDim = Color.FromArgb(130, 130, 140);
+        static readonly Color TextFaint = Color.FromArgb(70, 70, 78);
         static readonly Color Accent = Color.FromArgb(74, 222, 128);
+        static readonly Color Warn = Color.FromArgb(251, 191, 36);
+
+        const int Gap = 8;
+        const int GridMargin = 12;
+        const int FloorLabelWidth = 28;
+        const int MinCellW = 56;
+        const int MinCellH = 30;
+        const int InfoWidth = 330;
 
         SaveFile _save;
         int _selFloor, _selRoom, _selMii = -1;
         int _hoverFloor = -1, _hoverRoom = -1;
 
-        Label _pathLabel, _statusLabel, _warningLabel;
+        Label _titleLabel, _pathLabel, _statusLabel, _warningLabel;
+        Panel _top;
+        Button _openBtn, _reloadBtn;
         BufferedPanel _grid, _info;
         System.Windows.Forms.Timer _watch;
         const int RoomsPerFloor = SaveFile.RoomsPerFloor;
 
         public MainForm()
         {
-            Text = "Tomodachi Life - Windows";
-            ClientSize = new Size(1120, 720);
-            MinimumSize = new Size(920, 600);
+            Text = "Tomodachi Life save editor";
+            ClientSize = new Size(1180, 780);
+            MinimumSize = new Size(1040, 700);
             BackColor = Bg;
             ForeColor = TextMain;
             Font = new Font("Segoe UI", 9f);
             DoubleBuffered = true;
             StartPosition = FormStartPosition.CenterScreen;
             BuildChrome();
+            Resize += (s, e) => LayoutTop();
             _watch = new System.Windows.Forms.Timer { Interval = 1500 };
             _watch.Tick += (s, e) => { if (_save != null) _warningLabel.Visible = _save.ChangedOnDisk(); };
             _watch.Start();
@@ -58,43 +73,64 @@ namespace TomodachiWindows
 
         void BuildChrome()
         {
-            var top = new Panel { Dock = DockStyle.Top, Height = 52, BackColor = PanelBg, Padding = new Padding(16, 0, 16, 0) };
-            var title = new Label { Text = "Apartments", ForeColor = TextMain, Font = new Font("Segoe UI Semibold", 13f), AutoSize = true, Location = new Point(16, 15) };
-            _pathLabel = new Label { Text = "", ForeColor = TextDim, AutoSize = false, Height = 18, TextAlign = ContentAlignment.MiddleLeft, Location = new Point(140, 18), Width = 600, AutoEllipsis = true };
-            var openBtn = FlatButton("Open save...", 760, 12, 110);
-            openBtn.Click += (s, e) => PickFile();
-            var reloadBtn = FlatButton("Reload", 878, 12, 80);
-            reloadBtn.Click += (s, e) => { if (_save != null) LoadPath(_save.Path); };
-            top.Controls.AddRange(new Control[] { title, _pathLabel, openBtn, reloadBtn });
+            _top = new Panel { Dock = DockStyle.Top, Height = 56, BackColor = PanelBg };
+            _titleLabel = new Label
+            {
+                Text = "Apartments", ForeColor = TextMain, AutoSize = true,
+                Font = new Font("Segoe UI Semibold", 13f), Location = new Point(16, 16)
+            };
+            _pathLabel = new Label
+            {
+                Text = "", ForeColor = TextDim, AutoSize = false, Height = 18,
+                TextAlign = ContentAlignment.MiddleLeft, Location = new Point(140, 19),
+                Width = 400, AutoEllipsis = true
+            };
+            _openBtn = FlatButton("Open save", 0, 14, 100);
+            _openBtn.Click += (s, e) => PickFile();
+            _reloadBtn = FlatButton("Reload", 0, 14, 76);
+            _reloadBtn.Click += (s, e) => { if (_save != null) LoadPath(_save.Path); };
+            _top.Controls.AddRange(new Control[] { _titleLabel, _pathLabel, _openBtn, _reloadBtn });
 
             _warningLabel = new Label
             {
                 Dock = DockStyle.Top, Height = 30, Visible = false,
                 BackColor = Color.FromArgb(69, 26, 3), ForeColor = Color.FromArgb(253, 186, 116),
                 TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(16, 0, 0, 0),
-                Text = "The save changed on disk since it was loaded. Close the game, then press Reload."
+                Text = "The save changed on disk. Close the game, then press Reload."
             };
             _statusLabel = new Label
             {
                 Dock = DockStyle.Bottom, Height = 26, BackColor = PanelBg, ForeColor = TextDim,
                 TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(16, 0, 0, 0),
-                Text = "Read-only preview. Nothing is written to the save."
+                Text = "Read-only preview"
             };
 
-            _grid = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Bg, Padding = new Padding(14) };
+            _grid = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Bg };
             _grid.Paint += GridPaint;
             _grid.MouseMove += GridMouseMove;
             _grid.MouseLeave += (s, e) => { _hoverFloor = -1; _hoverRoom = -1; _grid.Invalidate(); };
             _grid.MouseClick += GridClick;
 
-            _info = new BufferedPanel { Dock = DockStyle.Right, Width = 360, BackColor = PanelBg, Padding = new Padding(20) };
+            _info = new BufferedPanel { Dock = DockStyle.Right, Width = InfoWidth, BackColor = PanelBg };
             _info.Paint += InfoPaint;
 
             Controls.Add(_grid);
             Controls.Add(_info);
             Controls.Add(_statusLabel);
             Controls.Add(_warningLabel);
-            Controls.Add(top);
+            Controls.Add(_top);
+        }
+
+        void LayoutTop()
+        {
+            if (_top == null) return;
+            const int pad = 16;
+            int right = _top.ClientSize.Width - pad;
+            _reloadBtn.Location = new Point(right - _reloadBtn.Width, 14);
+            _openBtn.Location = new Point(_reloadBtn.Left - 8 - _openBtn.Width, 14);
+            int x = _titleLabel.Right + 18;
+            _pathLabel.Location = new Point(x, 19);
+            _pathLabel.Width = Math.Max(40, _openBtn.Left - 12 - x);
         }
 
         Button FlatButton(string text, int x, int y, int w)
@@ -102,20 +138,22 @@ namespace TomodachiWindows
             var b = new Button
             {
                 Text = text, Location = new Point(x, y), Size = new Size(w, 28),
-                FlatStyle = FlatStyle.Flat, BackColor = Card, ForeColor = TextMain, Font = new Font("Segoe UI", 9f)
+                FlatStyle = FlatStyle.Flat, BackColor = Card, ForeColor = TextMain, Font = new Font("Segoe UI", 9f),
+                UseVisualStyleBackColor = false
             };
             b.FlatAppearance.BorderColor = Border;
-            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(63, 63, 70);
+            b.FlatAppearance.MouseOverBackColor = Border;
             return b;
         }
 
         void AutoLoad()
         {
+            LayoutTop();
             var found = SaveLocator.Find();
             if (found != null) LoadPath(found);
             else
             {
-                _statusLabel.Text = "No save found under %APPDATA%\\Azahar. Use Open save... to pick savedataArc.txt.";
+                _statusLabel.Text = "No save found. Use Open save.";
                 PickFile();
             }
         }
@@ -139,35 +177,44 @@ namespace TomodachiWindows
                 if (_selMii >= 0) { _selFloor = _save.Miis[0].Floor; _selRoom = _save.Miis[0].Room; }
                 _pathLabel.Text = path;
                 _warningLabel.Visible = false;
-                _statusLabel.Text = _save.Miis.Count + " Miis in " + SaveFile.Floors + " floors of " + RoomsPerFloor + " rooms. Read-only preview.";
+                _statusLabel.Text = _save.Miis.Count + " residents, read-only preview";
                 _grid.Invalidate();
                 _info.Invalidate();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Could not read that save:\n" + ex.Message, "Tomodachi Life - Windows",
+                MessageBox.Show(this, "Could not read that save:\n" + ex.Message, "Tomodachi Life save editor",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
-        // geometry: floors bottom-up, each floor a row of RoomsPerFloor windows
         int FloorsShown => SaveFile.Floors;
 
-        Rectangle CellRect(int floor, int room, int cols)
+        // Cell geometry shared by painting and hit testing.
+        void GridMetrics(out int w, out int h, out int x0, out int y0)
         {
+            int cols = RoomsPerFloor;
             int rows = FloorsShown;
-            int pad = 10;
-            int availW = _grid.ClientSize.Width - 70;
-            int availH = _grid.ClientSize.Height - pad * 2;
-            int w = Math.Min(150, (availW - pad * (cols - 1)) / cols);
-            int h = Math.Min(74, (availH - pad * (rows - 1)) / rows);
-            if (w < 40) w = 40;
-            if (h < 30) h = 30;
-            int totalW = cols * w + (cols - 1) * pad;
-            int x0 = 56 + Math.Max(0, (availW - totalW) / 2);
-            int y0 = pad;
-            int row = rows - floor;           // floor 1 at the bottom
-            return new Rectangle(x0 + (room - 1) * (w + pad), y0 + row * (h + pad), w, h);
+            int availW = Math.Max(0, _grid.ClientSize.Width - FloorLabelWidth - GridMargin * 2);
+            int availH = Math.Max(0, _grid.ClientSize.Height - GridMargin * 2);
+
+            w = (availW - Gap * (cols - 1)) / cols;
+            h = (availH - Gap * (rows - 1)) / rows;
+            if (w > 150) w = 150;
+            if (h > 78) h = 78;
+            if (w < MinCellW) w = MinCellW;
+            if (h < MinCellH) h = MinCellH;
+
+            int totalW = cols * w + Gap * (cols - 1);
+            int totalH = rows * h + Gap * (rows - 1);
+            x0 = GridMargin + FloorLabelWidth + Math.Max(0, (availW - totalW) / 2);
+            y0 = GridMargin + Math.Max(0, (availH - totalH) / 2);
+        }
+
+        Rectangle CellRect(int floor, int room, int w, int h, int x0, int y0)
+        {
+            int row = FloorsShown - floor;   // floor 1 sits at the bottom
+            return new Rectangle(x0 + (room - 1) * (w + Gap), y0 + row * (h + Gap), w, h);
         }
 
         void GridPaint(object sender, PaintEventArgs e)
@@ -179,39 +226,57 @@ namespace TomodachiWindows
                 TextRenderer.DrawText(g, "No save loaded", new Font("Segoe UI", 11f), new Point(24, 24), TextDim);
                 return;
             }
+
+            int w, h, x0, y0;
+            GridMetrics(out w, out h, out x0, out y0);
+
             int cols = RoomsPerFloor;
-            var nameFont = new Font("Segoe UI Semibold", 9f);
+            float nameSize = h >= 56 ? 9.5f : (h >= 42 ? 8.5f : 7.75f);
+            var nameFont = new Font("Segoe UI Semibold", nameSize);
             var small = new Font("Segoe UI", 7.5f);
+            var floorFont = new Font("Segoe UI", 8f);
+
             for (int f = 1; f <= FloorsShown; f++)
             {
-                var first = CellRect(f, 1, cols);
-                TextRenderer.DrawText(g, "F" + f, new Font("Segoe UI", 8f),
-                    new Rectangle(8, first.Y + first.Height / 2 - 8, 40, 16), TextDim,
-                    TextFormatFlags.Right);
+                var first = CellRect(f, 1, w, h, x0, y0);
+                TextRenderer.DrawText(g, "F" + f, floorFont,
+                    new Rectangle(x0 - FloorLabelWidth - 4, first.Y + first.Height / 2 - 8, FloorLabelWidth - 2, 16),
+                    TextDim, TextFormatFlags.Right);
+
                 for (int r = 1; r <= cols; r++)
                 {
-                    var rect = CellRect(f, r, cols);
+                    var rect = CellRect(f, r, w, h, x0, y0);
                     var mii = _save.MiiAt(f, r);
                     bool sel = _selMii >= 0 && _selFloor == f && _selRoom == r;
                     bool hov = _hoverFloor == f && _hoverRoom == r;
-                    using (var b = new SolidBrush(mii == null ? Vacant : (sel ? Color.FromArgb(45, 45, 50) : Card)))
+
+                    using (var b = new SolidBrush(mii == null ? Vacant : (sel ? CardSel : Card)))
                         g.FillRectangle(b, rect);
-                    using (var p = new Pen(sel ? Accent : (hov ? Color.FromArgb(140, 140, 150) : (mii == null ? Color.FromArgb(45, 45, 50) : Border)), sel ? 1.6f : 1f))
+                    using (var p = new Pen(sel ? Accent : (hov ? BorderHover : (mii == null ? BorderVacant : Border)), sel ? 1.6f : 1f))
                         g.DrawRectangle(p, rect);
 
-                    TextRenderer.DrawText(g, (f * 100 + r).ToString(), small,
-                        new Rectangle(rect.X + 4, rect.Y + 2, rect.Width - 8, 12),
-                        mii == null ? Color.FromArgb(70, 70, 78) : TextDim, TextFormatFlags.Left);
+                    bool showNumber = h >= 36 && w >= 52;
+                    if (showNumber)
+                    {
+                        TextRenderer.DrawText(g, (f * 100 + r).ToString(), small,
+                            new Rectangle(rect.X + 5, rect.Y + 3, rect.Width - 10, 12),
+                            mii == null ? TextFaint : TextDim, TextFormatFlags.Left);
+                    }
 
                     if (mii != null)
                     {
+                        int nameTop = showNumber
+                            ? rect.Y + 14 + Math.Max(0, (h - 14 - 18) / 2)
+                            : rect.Y + Math.Max(0, (h - 18) / 2);
                         TextRenderer.DrawText(g, mii.Name, nameFont,
-                            new Rectangle(rect.X + 4, rect.Y + 20, rect.Width - 8, 18), TextMain,
+                            new Rectangle(rect.X + 4, nameTop, rect.Width - 8, 18), TextMain,
                             TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
-                        if (mii.HasProblem)
-                            TextRenderer.DrawText(g, "needs help", small,
-                                new Rectangle(rect.X + 4, rect.Y + 40, rect.Width - 8, 14),
-                                Color.FromArgb(253, 186, 116), TextFormatFlags.HorizontalCenter);
+
+                        if (mii.HasProblem && w >= 40)
+                        {
+                            using (var dot = new SolidBrush(Warn))
+                                g.FillEllipse(dot, rect.Right - 11, rect.Y + 7, 6, 6);
+                        }
                     }
                 }
             }
@@ -221,9 +286,11 @@ namespace TomodachiWindows
         {
             floor = -1; room = -1;
             if (_save == null) return;
+            int w, h, x0, y0;
+            GridMetrics(out w, out h, out x0, out y0);
             for (int f = 1; f <= FloorsShown; f++)
                 for (int r = 1; r <= RoomsPerFloor; r++)
-                    if (CellRect(f, r, RoomsPerFloor).Contains(p)) { floor = f; room = r; return; }
+                    if (CellRect(f, r, w, h, x0, y0).Contains(p)) { floor = f; room = r; return; }
         }
 
         void GridMouseMove(object sender, MouseEventArgs e)
@@ -247,35 +314,58 @@ namespace TomodachiWindows
         {
             var g = e.Graphics;
             g.Clear(PanelBg);
+            int left = 20;
+            int width = Math.Max(60, _info.ClientSize.Width - left * 2);
+
             if (_save == null || _selMii < 0 || _selMii >= _save.Miis.Count)
             {
-                TextRenderer.DrawText(g, "Pick a window", new Font("Segoe UI", 11f), new Point(20, 24), TextDim);
+                TextRenderer.DrawText(g, "Pick a window", new Font("Segoe UI", 11f), new Point(left, 24), TextDim);
                 return;
             }
+
             var mii = _save.Miis[_selMii];
-            int y = 20;
-            TextRenderer.DrawText(g, mii.Name, new Font("Segoe UI Semibold", 18f), new Point(20, y), TextMain);
-            y += 40;
-            TextRenderer.DrawText(g, "apartment " + mii.Apartment + "  -  slot " + mii.Slot, new Font("Segoe UI", 9f), new Point(20, y), TextDim);
+            int y = 22;
+
+            TextRenderer.DrawText(g, mii.Name, new Font("Segoe UI Semibold", 17f),
+                new Rectangle(left, y, width, 30), TextMain,
+                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
             y += 34;
-            DrawRow(g, "Problem", mii.HasProblem ? mii.ProblemName : "none", ref y);
-            DrawRow(g, "Needs", mii.HasProblem ? TargetText(mii) : "-", ref y);
-            DrawRow(g, "Fullness", mii.Fullness.ToString(), ref y);
-            y += 8;
-            using (var p = new Pen(Border)) g.DrawLine(p, 20, y, _info.Width - 20, y);
-            y += 14;
-            TextRenderer.DrawText(g, "Next build", new Font("Segoe UI Semibold", 9.5f), new Point(20, y), TextMain);
-            y += 20;
-            TextRenderer.DrawText(g, "Level, happiness and relationships are still being", new Font("Segoe UI", 8.5f), new Point(20, y), TextDim);
-            y += 15;
-            TextRenderer.DrawText(g, "mapped for this save version. Editing comes with them.", new Font("Segoe UI", 8.5f), new Point(20, y), TextDim);
+
+            TextRenderer.DrawText(g, "Apartment " + mii.Apartment + ", slot " + mii.Slot,
+                new Font("Segoe UI", 9f), new Rectangle(left, y, width, 18), TextDim,
+                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+            y += 32;
+
+            y = DrawRow(g, "Problem", mii.HasProblem ? mii.ProblemName : "None", y, left, width);
+            y = DrawRow(g, "Needs", mii.HasProblem ? TargetText(mii) : "-", y, left, width);
+            y = DrawRow(g, "Fullness", mii.Fullness.ToString(), y, left, width);
+        }
+
+        int DrawRow(Graphics g, string label, string value, int y, int left, int width)
+        {
+            var labelFont = new Font("Segoe UI", 8.75f);
+            var valueFont = new Font("Segoe UI", 9.25f);
+            const int labelCol = 78;
+
+            TextRenderer.DrawText(g, label, labelFont, new Point(left, y + 1), TextDim,
+                TextFormatFlags.NoPadding);
+
+            int valueWidth = Math.Max(40, width - labelCol);
+            var flags = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding;
+            var measured = TextRenderer.MeasureText(g, value, valueFont, new Size(valueWidth, int.MaxValue), flags);
+            int lineHeight = Math.Max(measured.Height, 18);
+
+            TextRenderer.DrawText(g, value, valueFont,
+                new Rectangle(left + labelCol, y, valueWidth, lineHeight), TextMain, flags);
+
+            return y + lineHeight + 8;
         }
 
         string TargetText(MiiInfo mii)
         {
             string T(ushort v)
             {
-                if (v == 0xFFFF) return "nothing";
+                if (v == 0xFFFF) return "Nothing";
                 if (v < 100) return _save.Miis.FirstOrDefault(x => x.Slot == v)?.Name ?? ("Mii " + v);
                 int idx = v - 0x100;
                 if (idx >= 0 && idx < Problems.Names.Length) return Problems.Names[idx];
@@ -283,14 +373,6 @@ namespace TomodachiWindows
             }
             if (mii.Target1 == mii.Target2) return T(mii.Target1);
             return T(mii.Target1) + ", " + T(mii.Target2);
-        }
-
-        void DrawRow(Graphics g, string label, string value, ref int y)
-        {
-            TextRenderer.DrawText(g, label, new Font("Segoe UI", 9f), new Point(20, y), TextDim);
-            TextRenderer.DrawText(g, value, new Font("Segoe UI", 9.5f),
-                new Rectangle(110, y - 1, _info.Width - 140, 20), TextMain, TextFormatFlags.EndEllipsis);
-            y += 26;
         }
     }
 
