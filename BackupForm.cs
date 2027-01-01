@@ -21,6 +21,7 @@ namespace TomodachiWindows
         readonly string _savePath;
         ListView _list;
         Label _empty;
+        Label _sub;
         Button _restoreBtn, _deleteBtn;
 
         public event Action Restored;
@@ -49,11 +50,12 @@ namespace TomodachiWindows
                 Text = "Backups", ForeColor = TextMain, AutoSize = true,
                 Font = new Font("Segoe UI Semibold", 12f), Location = new Point(16, 12)
             };
-            var sub = new Label
+            _sub = new Label
             {
                 Text = Path.GetFileName(_savePath), ForeColor = TextDim, AutoSize = false,
                 Height = 18, Width = 500, Location = new Point(16, 36), AutoEllipsis = true
             };
+
             var folder = FlatButton("Open folder", 0, 16, 110);
             folder.Click += (s, e) =>
             {
@@ -61,7 +63,7 @@ namespace TomodachiWindows
                 Directory.CreateDirectory(dir);
                 Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
             };
-            head.Controls.AddRange(new Control[] { title, sub, folder });
+            head.Controls.AddRange(new Control[] { title, _sub, folder });
             head.Resize += (s, e) => folder.Location = new Point(head.ClientSize.Width - folder.Width - 16, 16);
 
             _list = new ListView
@@ -141,6 +143,12 @@ namespace TomodachiWindows
                 _list.Items.Add(row);
             }
             _list.EndUpdate();
+
+            if (items.Count > 0)
+            {
+                _sub.Text = items.Count + (items.Count == 1 ? " backup, newest " : " backups, newest ") + items[0].WhenText;
+            }
+            else _sub.Text = Path.GetFileName(_savePath);
 
             bool any = items.Count > 0;
             _empty.Visible = !any;

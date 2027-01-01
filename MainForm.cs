@@ -232,6 +232,7 @@ namespace TomodachiWindows
                 string backup = SaveEditor.ClearAllProblems(_save);
                 _save.Refresh();
                 _statusLabel.Text = "All problems cleared. Backup: " + System.IO.Path.GetFileName(backup);
+                System.Media.SystemSounds.Asterisk.Play();
                 _warningLabel.Visible = false;
                 _grid.Invalidate();
                 ShowSelected();
@@ -252,6 +253,7 @@ namespace TomodachiWindows
                 string backup = SaveEditor.RandomProblems(_save, Environment.TickCount);
                 _save.Refresh();
                 _statusLabel.Text = "Random problems set. Backup: " + System.IO.Path.GetFileName(backup);
+                System.Media.SystemSounds.Asterisk.Play();
                 _warningLabel.Visible = false;
                 _grid.Invalidate();
                 ShowSelected();
@@ -507,6 +509,7 @@ namespace TomodachiWindows
                 _selRoom = again.Room;
             }
             _statusLabel.Text = message;
+            System.Media.SystemSounds.Asterisk.Play();
             _warningLabel.Visible = false;
             _grid.Invalidate();
             ShowSelected();
