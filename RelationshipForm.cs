@@ -14,8 +14,9 @@ namespace TomodachiWindows
         static readonly Color TextMain = Color.FromArgb(228, 228, 231);
         static readonly Color TextDim = Color.FromArgb(130, 130, 140);
 
-        // TLSE_Jrelationships' per-Mii dropdown: the enum that matches a real island
-        // (4 = spouse, confirmed by Rec and Flyte).
+        // TLSE_Jrelationships' per-Mii dropdown: the enum that matches a real island.
+        // Confirmed against the user's island: 4 Spouse (Rec/Flyte), 2 Lover (Dyle/Erron),
+        // 12 Best friend (Bozza/Miguel), 1 Friend.
         public static readonly string[] TypeNames =
         {
             "None", "Friend", "Lover", "Ex", "Spouse", "Spouse (1)", "Ex-spouse",
