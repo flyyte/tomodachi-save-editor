@@ -269,10 +269,13 @@ namespace TomodachiWindows
             // (food, clothes, hats) are left out on purpose: writing one without a valid
             // item id is what softlocks the game.
             _offered.Clear();
+            var allowed = new HashSet<ushort>(SaveEditor.SafePool());
+            foreach (var id in SaveEditor.FriendPool()) allowed.Add(id);
+            foreach (var id in MiiTargets) allowed.Add(id);
             for (int i = 1; i < Problems.Names.Length; i++)
             {
                 ushort id = (ushort)(0x100 + i - 1);
-                if (ProblemTargets.NeedsTarget.Contains(id) && !MiiTargets.Contains(id)) continue;
+                if (!allowed.Contains(id)) continue;
                 // needs two different Miis: the picker can only supply one
                 string nm = Problems.Names[i];
                 int first = nm.IndexOf("{Mii}", StringComparison.Ordinal);

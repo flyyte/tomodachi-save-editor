@@ -84,22 +84,31 @@ namespace TomodachiWindows
             "sneeze", "_", "{", "room", "correspondence", "heart", "head", "look"
         };
 
-        /// <summary>Problems that can be written with no parameter at all and touch no relationship.</summary>
+        /// <summary>
+        /// The pool random problems draw from: everyday needs (food, clothes, hats, room,
+        /// body and play) and plain friendship tasks. Nothing that only sets up an island
+        /// event, nothing about love, and nothing that needs a parameter the app cannot
+        /// supply (the generic "I'd like {foods}" entries and the "say nothing" placeholders).
+        /// </summary>
         public static List<ushort> SafePool()
         {
             var pool = new List<ushort>();
-            for (int i = 1; i < Problems.Names.Length; i++)
-            {
-                ushort id = (ushort)(0x100 + i - 1);
-                if (ProblemTargets.NeedsTarget.Contains(id)) continue;
-                string n = Problems.Names[i].ToLowerInvariant();
-                if (n.Trim().Trim('?').Length == 0 || n.Contains("???")) continue;   // placeholder entries
-                bool unsafeWord = false;
-                foreach (var w in UnsafeWords) if (n.Contains(w)) { unsafeWord = true; break; }
-                if (unsafeWord) continue;
+            // food, minus the generic entry and the three "say nothing" placeholders
+            for (ushort id = 0x100; id <= 0x124; id++)
+                if (id != 0x101 && id != 0x119 && id != 0x11A && id != 0x11F) pool.Add(id);
+            // clothes and hats, minus their generic entries
+            for (ushort id = 0x125; id <= 0x147; id++)
+                if (id != 0x126 && id != 0x137) pool.Add(id);
+            pool.Add(0x148);                                   // a new look for the room
+            foreach (var id in new ushort[] { 0x16B, 0x173, 0x174, 0x175, 0x17F, 0x180, 0x181, 0x184, 0x185, 0x186, 0x18F })
                 pool.Add(id);
-            }
             return pool;
+        }
+
+        /// <summary>Friendship problems, which are safe once a real resident is written as the target.</summary>
+        public static List<ushort> FriendPool()
+        {
+            return new List<ushort> { 0x149, 0x14A, 0x177 };
         }
 
         public static string ClearAllProblems(SaveFile save)
@@ -124,6 +133,7 @@ namespace TomodachiWindows
         {
             Guard(save);
             var pool = SafePool();
+            var friends = FriendPool();
             if (pool.Count == 0) throw new InvalidOperationException("No safe problems to pick from.");
             var rng = new Random(seed);
             var bag = new List<ushort>(pool);
@@ -132,10 +142,22 @@ namespace TomodachiWindows
             foreach (var m in save.Miis)
             {
                 int block = SaveFile.ProblemBase + m.Slot * SaveFile.ProblemStride;
-                ushort id = bag[at % bag.Count];
-                at++;
+                ushort id;
+                ushort t1 = 0xFFFF;
+                if (rng.Next(4) == 0 && friends.Count > 0 && save.Miis.Count > 1)
+                {
+                    // a friendship task aimed at another resident
+                    id = friends[rng.Next(friends.Count)];
+                    var others = save.Miis.FindAll(o => o.Slot != m.Slot);
+                    t1 = (ushort)others[rng.Next(others.Count)].Slot;
+                }
+                else
+                {
+                    id = bag[at % bag.Count];
+                    at++;
+                }
                 WriteU16(save, block, id);
-                WriteU16(save, block + 4, 0xFFFF);
+                WriteU16(save, block + 4, t1);
                 WriteU16(save, block + 6, 0xFFFF);
                 WriteU32(save, block - 8, NowStamp() + 2 * 86400);
             }
