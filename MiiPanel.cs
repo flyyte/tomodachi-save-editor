@@ -137,8 +137,20 @@ namespace TomodachiWindows
             _name.Text = mii.Name;
             _sub.Text = "Apartment " + mii.Apartment + ", slot " + mii.Slot;
 
-            _problem.SelectedIndex = mii.HasProblem && mii.ProblemId - 0x100 < Problems.Names.Length
-                ? mii.ProblemId - 0x100 + 1 : 0;
+            _problem.Items.Clear();
+            _problem.Items.Add("None");
+            foreach (var n in Problems.Names) _problem.Items.Add(n);
+            if (mii.HasProblem && mii.ProblemId - 0x100 >= Problems.Names.Length)
+                _problem.Items.Add("Problem 0x" + mii.ProblemId.ToString("X"));
+            if (mii.HasProblem)
+            {
+                int idx = mii.ProblemId - 0x100;
+                _problem.SelectedIndex = idx < Problems.Names.Length ? idx + 1 : _problem.Items.Count - 1;
+            }
+            else
+            {
+                _problem.SelectedIndex = 0;
+            }
 
             _target.Items.Clear();
             _target.Items.Add("None");
@@ -163,6 +175,7 @@ namespace TomodachiWindows
         {
             int idx = _problem.SelectedIndex;
             if (idx <= 0) return 0;
+            if (idx > Problems.Names.Length && _mii != null) return _mii.ProblemId;
             return (ushort)(0x100 + idx - 1);
         }
 

@@ -288,7 +288,7 @@ namespace TomodachiWindows
 
                         if (mii.HasProblem && w >= 40)
                         {
-                            using (var dot = new SolidBrush(Warn))
+                            using (var dot = new SolidBrush(ProblemCategory.For(mii.ProblemName)))
                                 g.FillEllipse(dot, rect.Right - 11, rect.Y + 7, 6, 6);
                         }
                     }
