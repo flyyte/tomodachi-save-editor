@@ -30,10 +30,10 @@ namespace TomodachiWindows
         readonly HashSet<ushort> _unsafe = new HashSet<ushort>();
 
         Label _name, _sub, _hint;
-        Label _problemLbl, _targetLbl, _itemLbl, _fullLbl;
+        Label _problemLbl, _targetLbl, _itemLbl, _fullLbl, _lvlLbl;
         ComboBox _problem, _target;
-        NumericUpDown _item, _fullness;
-        Button _applyProblem, _clearProblem, _setFullness, _relationships;
+        NumericUpDown _item, _fullness, _level;
+        Button _applyProblem, _clearProblem, _setFullness, _relationships, _setLevel;
         Panel _sep1, _sep2;
 
         public event Action<string> Saved;
@@ -93,13 +93,22 @@ namespace TomodachiWindows
             _setFullness = FlatButton("Set");
             _setFullness.Click += (s, e) => ApplyFullness();
 
+            _lvlLbl = SectionLabel("Happiness level");
+            _level = new NumericUpDown
+            {
+                Minimum = 1, Maximum = 99, BackColor = Card, ForeColor = TextMain,
+                BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9f)
+            };
+            _setLevel = FlatButton("Set");
+            _setLevel.Click += (s, e) => ApplyLevel();
+
             _relationships = FlatButton("Edit relationships");
             _relationships.Click += (s, e) => RelationshipsRequested?.Invoke();
 
             Controls.AddRange(new Control[]
             {
                 _name, _sub, _sep1, _problemLbl, _problem, _targetLbl, _target, _itemLbl, _item,
-                _applyProblem, _clearProblem, _sep2, _fullLbl, _fullness, _setFullness,
+                _applyProblem, _clearProblem, _sep2, _lvlLbl, _level, _setLevel, _fullLbl, _fullness, _setFullness,
                 _relationships, _hint
             });
         }
@@ -168,6 +177,7 @@ namespace TomodachiWindows
             _item.Value = mii.Target1 == 0xFFFF ? 0 : mii.Target1;
 
             int snapped = (int)Math.Round(mii.Fullness / 10.0) * 10;
+            _level.Value = Math.Min(99, Math.Max(1, mii.Level));
             _fullness.Value = Math.Min(120, Math.Max(0, snapped));
 
             _hint.Text = mii.HasProblem ? "Targets are optional for most problems." : "";
@@ -241,6 +251,11 @@ namespace TomodachiWindows
             y += 36;
 
             _sep2.SetBounds(pad, y, w, 1); y += 14;
+
+            _lvlLbl.SetBounds(pad, y, w, 16); y += 20;
+            _level.SetBounds(pad, y, 110, 24);
+            _setLevel.SetBounds(pad + 118, y, 80, 26);
+            y += 36;
 
             _fullLbl.SetBounds(pad, y, w, 16); y += 20;
             _fullness.SetBounds(pad, y, 110, 24);
@@ -333,6 +348,20 @@ namespace TomodachiWindows
                 string backup = SaveEditor.SetProblem(_save, _mii.Slot, 0, 0xFFFF, 0xFFFF);
                 _problem.SelectedIndex = 0;
                 Report("Problem cleared. Backup: " + System.IO.Path.GetFileName(backup));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Could not save", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        void ApplyLevel()
+        {
+            if (_save == null || _mii == null) return;
+            try
+            {
+                string backup = SaveEditor.SetLevel(_save, _mii.Slot, (int)_level.Value);
+                Report("Saved. Backup: " + System.IO.Path.GetFileName(backup));
             }
             catch (Exception ex)
             {

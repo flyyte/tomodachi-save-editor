@@ -138,6 +138,14 @@ namespace TomodachiWindows
 
         // ---- simple Mii fields ---------------------------------------------
 
+        public static string SetLevel(SaveFile save, int slot, int level)
+        {
+            Guard(save);
+            int off = SaveFile.MiiBase + slot * SaveFile.MiiStride + SaveFile.LevelOffset;
+            save.Data[off] = (byte)Math.Max(1, Math.Min(99, level));
+            return Commit(save, "level");
+        }
+
         public static string SetFullness(SaveFile save, int slot, int value)
         {
             Guard(save);

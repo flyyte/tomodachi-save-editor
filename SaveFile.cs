@@ -10,6 +10,7 @@ namespace TomodachiWindows
         public int Slot;
         public string Name = "";
         public int Fullness;
+        public int Level;
         public ushort ProblemId;
         public ushort ProblemState;
         public ushort Target1;
@@ -39,6 +40,7 @@ namespace TomodachiWindows
         public const int MiiCount = 100;
         public const int NameOffset = 0x1A;
         public const int FullnessBase = 0x2293;
+        public const int LevelOffset = 0x2B3;
         public const int ProblemBase = 0x29AC0;
         public const int ProblemStride = 0x100;
         public const int FloorTable = 0x1E4C20;
@@ -80,6 +82,8 @@ namespace TomodachiWindows
                 if (string.IsNullOrWhiteSpace(m.Name)) continue;
                 int full = FullnessBase + i * MiiStride;
                 if (full < Data.Length) m.Fullness = Data[full];
+                int lvl = rec + LevelOffset;
+                if (lvl < Data.Length) m.Level = Data[lvl];
                 int pr = ProblemBase + i * ProblemStride;
                 if (pr + 8 <= Data.Length)
                 {
