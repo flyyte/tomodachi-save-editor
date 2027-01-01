@@ -64,3 +64,14 @@ the slots below.
 | +0x1F17..+0x1F1A | Gestures for happy, mad, sad, worried |
 
 Gesture bytes read 0 for "no gesture" and 1..9 for the nine gestures in the game's own order.
+
+## Island name
+
+Two copies of the same 20-byte field (10 UTF-16 characters), kept in step:
+
+| Offset | Meaning |
+| --- | --- |
+| +0x1E4BCC | Island name |
+| +0x1E4BF6 | The same island name again |
+
+Read as "Flyte" on the 03:00 dump. The editor writes both, so the two copies can never disagree.

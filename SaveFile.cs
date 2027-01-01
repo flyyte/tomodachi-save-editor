@@ -52,6 +52,9 @@ namespace TomodachiWindows
         public const int CatchphraseChars = 16;
         public const int MoodPhraseBase = 0x1DC4;      // happy, then 0x22 apart: mad, sad, worried
         public const int MoodPhraseStep = 0x22;
+        public const int IslandNameOffset = 0x1E4BCC;   // 10 UTF-16 characters
+        public const int IslandNameAlt = 0x1E4BF6;      // the same name again, kept in step
+        public const int IslandNameChars = 10;
         public const int GestureBase = 0x1F16;         // 5 bytes: catchphrase + four moods
         public const int ProblemBase = 0x29AC0;
         public const int ProblemStride = 0x100;
@@ -76,6 +79,7 @@ namespace TomodachiWindows
         public DateTime LoadedWriteTime;
         public long LoadedSize;
         public List<MiiInfo> Miis = new List<MiiInfo>();
+        public string IslandName = "";
 
         public static SaveFile Load(string path)
         {
@@ -92,6 +96,7 @@ namespace TomodachiWindows
         void Parse()
         {
             Miis.Clear();
+            IslandName = ReadUtf16(Data, IslandNameOffset, IslandNameChars);
             bool tablesSane = TablesLookSane();
             for (int i = 0; i < MiiCount; i++)
             {
@@ -219,6 +224,19 @@ namespace TomodachiWindows
         {
             foreach (var m in Miis) if (m.Floor == floor && m.Room == room) return m;
             return null;
+        }
+
+        public static string ReadUtf16(byte[] data, int offset, int chars)
+        {
+            if (offset < 0 || offset + chars * 2 > data.Length) return "";
+            var sb = new System.Text.StringBuilder();
+            for (int k = 0; k < chars; k++)
+            {
+                char c = (char)BitConverter.ToUInt16(data, offset + k * 2);
+                if (c == 0) break;
+                sb.Append(c);
+            }
+            return sb.ToString();
         }
 
         public void Refresh()

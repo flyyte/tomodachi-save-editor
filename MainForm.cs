@@ -242,9 +242,27 @@ namespace TomodachiWindows
             clear.Click += (s, e) => ClearAll();
             var random = new ToolStripMenuItem("Random problems for everyone...");
             random.Click += (s, e) => RandomAll();
+            var island = new ToolStripMenuItem("Island name...");
+            island.Click += (s, e) => EditIslandName();
             menu.Items.Add(clear);
             menu.Items.Add(random);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(island);
             menu.Show(_allBtn, new Point(0, _allBtn.Height));
+        }
+
+        void EditIslandName()
+        {
+            if (_save == null) { MessageBox.Show(this, "Load a save first.", "Island name"); return; }
+            using (var dlg = new IslandNameForm(_save))
+            {
+                if (dlg.ShowDialog(this) == DialogResult.OK)
+                {
+                    _save.Refresh();
+                    _statusLabel.Text = "Island name saved. Backup: " + System.IO.Path.GetFileName(dlg.BackupPath);
+                    System.Media.SystemSounds.Asterisk.Play();
+                }
+            }
         }
 
         void ClearAll()

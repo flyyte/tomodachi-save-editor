@@ -245,6 +245,19 @@ namespace TomodachiWindows
         /// Writes the catchphrase, the four mood phrases and their five gesture bytes in one go.
         /// Each phrase slot is a 32-byte field (16 UTF-16 characters), zero-filled before writing.
         /// </summary>
+        /// <summary>Writes the island name to both copies the save keeps.</summary>
+        public static string SetIslandName(SaveFile save, string name)
+        {
+            Guard(save);
+            string t = (name ?? "").Trim();
+            if (t.Length > SaveFile.IslandNameChars) t = t.Substring(0, SaveFile.IslandNameChars);
+            if (t.Length == 0) throw new InvalidOperationException("The island needs a name.");
+            foreach (int off in new[] { SaveFile.IslandNameOffset, SaveFile.IslandNameAlt })
+                for (int k = 0; k < SaveFile.IslandNameChars; k++)
+                    WriteU16(save, off + k * 2, k < t.Length ? (ushort)t[k] : (ushort)0);
+            return Commit(save, "island-name");
+        }
+
         public static string SetPhrases(SaveFile save, int slot, string[] phrases, byte[] gestures)
         {
             Guard(save);
