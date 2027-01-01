@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
@@ -59,7 +60,8 @@ namespace TomodachiWindows
         Button _prevMii, _nextMii;
         bool _fillingPick;
         TextBox _find;
-        ListView _islandList;
+        ListView _islandList, _backupList;
+        Button _restoreBtn, _undoBtn, _deleteBtn, _backupNowBtn;
         Button _islandSave, _islandBackups;
         Button _openBtn, _reloadBtn, _backupBtn, _allBtn;
         BufferedPanel _grid;
@@ -270,6 +272,7 @@ namespace TomodachiWindows
             }
             _info.Relayout();
             if (index == 1 || index == 3) UpdateIslandTab();
+            if (index == 3) ReloadBackupList();
         }
 
         void BuildMiiBar()
@@ -390,10 +393,147 @@ namespace TomodachiWindows
             card.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, card.ClientRectangle, Border, ButtonBorderStyle.Solid);
             var title = new Label { Text = "Backups", ForeColor = TextMain, Font = new Font("Segoe UI Semibold", 12f), AutoSize = true, Location = new Point(18, 16) };
             _backupFacts = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Location = new Point(18, 50), Size = new Size(480, 40) };
-            _islandBackups = FlatButton("Open backups", 18, 100, 140);
-            _islandBackups.Click += (s, e) => ShowBackups();
-            card.Controls.AddRange(new Control[] { title, _backupFacts, _islandBackups });
+            _islandBackups = FlatButton("Open folder", 18, 100, 120);
+            _islandBackups.Click += (s, e) => OpenBackupFolder();
+            _backupNowBtn = FlatButton("Back up now", 146, 100, 120);
+            _backupNowBtn.Click += (s, e) => MakeBackupNow();
+            card.Controls.AddRange(new Control[] { title, _backupFacts, _islandBackups, _backupNowBtn });
+
+            _backupList = new ListView
+            {
+                View = View.Details, FullRowSelect = true, HeaderStyle = ColumnHeaderStyle.Nonclickable,
+                BackColor = PanelBg, ForeColor = TextMain, BorderStyle = BorderStyle.None,
+                Font = new Font("Segoe UI", 9f), Location = new Point(28, 212),
+                Size = new Size(880, 460), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom,
+                MultiSelect = false
+            };
+            _backupList.Columns.Add("When", 190);
+            _backupList.Columns.Add("Size", 90);
+            _backupList.Columns.Add("Why", 220);
+            _backupList.Columns.Add("File", 360);
+            _backupList.SelectedIndexChanged += (s2, e2) => UpdateBackupButtons();
+
+            _restoreBtn = FlatButton("Restore", 0, 0, 100);
+            _restoreBtn.Click += (s2, e2) => RestoreBackup();
+            _undoBtn = FlatButton("Undo last change", 0, 0, 140);
+            _undoBtn.Click += (s2, e2) => UndoLastChange();
+            _deleteBtn = FlatButton("Delete", 0, 0, 90);
+            _deleteBtn.Click += (s2, e2) => DeleteBackup();
+            var bar = new Panel { Dock = DockStyle.Bottom, Height = 46, BackColor = PanelBg };
+            bar.Controls.AddRange(new Control[] { _restoreBtn, _undoBtn, _deleteBtn });
+            bar.Resize += (s2, e2) =>
+            {
+                _restoreBtn.Location = new Point(16, 9);
+                _undoBtn.Location = new Point(124, 9);
+                _deleteBtn.Location = new Point(272, 9);
+            };
+
             _backupsView.Controls.Add(card);
+            _backupsView.Controls.Add(_backupList);
+            _backupsView.Controls.Add(bar);
+        }
+
+        void ReloadBackupList()
+        {
+            if (_backupList == null) return;
+            _backupList.BeginUpdate();
+            _backupList.Items.Clear();
+            if (_save != null)
+            {
+                foreach (var b in BackupManager.List(_save.Path))
+                {
+                    var row = new ListViewItem(b.WhenText) { Tag = b };
+                    row.SubItems.Add(b.SizeText);
+                    row.SubItems.Add(b.ReasonText);
+                    row.SubItems.Add(System.IO.Path.GetFileName(b.Path));
+                    _backupList.Items.Add(row);
+                }
+            }
+            _backupList.EndUpdate();
+            UpdateBackupButtons();
+        }
+
+        void UpdateBackupButtons()
+        {
+            if (_restoreBtn == null) return;
+            bool has = _backupList.SelectedItems.Count > 0;
+            _restoreBtn.Enabled = has && _save != null;
+            _deleteBtn.Enabled = has;
+            _undoBtn.Enabled = _save != null && _backupList.Items.Count > 0;
+            _backupNowBtn.Enabled = _save != null;
+        }
+
+        void OpenBackupFolder()
+        {
+            if (_save == null) { MessageBox.Show(this, "Load a save first.", "Backups"); return; }
+            try { Process.Start(new ProcessStartInfo(BackupManager.FolderFor(_save.Path)) { UseShellExecute = true }); }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Backups"); }
+        }
+
+        void MakeBackupNow()
+        {
+            if (_save == null) { MessageBox.Show(this, "Load a save first.", "Backups"); return; }
+            try
+            {
+                string made = BackupManager.Create(_save.Path, "manual");
+                _statusLabel.Text = made == null ? "Nothing to back up." : "Backup made: " + System.IO.Path.GetFileName(made);
+                ReloadBackupList();
+                UpdateIslandTab();
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Backups", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
+        void RestoreBackup()
+        {
+            if (_save == null || _backupList.SelectedItems.Count == 0) return;
+            var info = (BackupInfo)_backupList.SelectedItems[0].Tag;
+            if (MessageBox.Show(this,
+                "Put this backup back over the save?\n\n" + info.WhenText + "  (" + info.SizeText + ")\n\n" +
+                "The current save is copied aside first, so this can be undone.",
+                "Restore backup", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try
+            {
+                BackupManager.Restore(info.Path, _save.Path);
+                LoadPath(_save.Path);
+                _statusLabel.Text = "Backup restored: " + info.WhenText;
+                System.Media.SystemSounds.Asterisk.Play();
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Backups", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
+        void UndoLastChange()
+        {
+            if (_save == null) return;
+            var items = BackupManager.List(_save.Path);
+            if (items.Count == 0) { MessageBox.Show(this, "There is nothing to undo yet.", "Undo"); return; }
+            var newest = items[0];
+            if (MessageBox.Show(this,
+                "Put the save back to how it was at " + newest.WhenText + "?\n\n" +
+                "That is the newest backup, so it undoes the last change. The current save is copied aside first.",
+                "Undo last change", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try
+            {
+                BackupManager.Restore(newest.Path, _save.Path);
+                LoadPath(_save.Path);
+                _statusLabel.Text = "Undone. The save is back to " + newest.WhenText + ".";
+                System.Media.SystemSounds.Asterisk.Play();
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Undo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
+        void DeleteBackup()
+        {
+            if (_backupList.SelectedItems.Count == 0) return;
+            var info = (BackupInfo)_backupList.SelectedItems[0].Tag;
+            if (MessageBox.Show(this, "Delete this backup?\n\n" + info.WhenText + "  (" + info.SizeText + ")",
+                    "Delete backup", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try
+            {
+                BackupManager.Delete(info.Path);
+                ReloadBackupList();
+                UpdateIslandTab();
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Backups", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
 
         void SaveIslandName()
@@ -857,6 +997,7 @@ namespace TomodachiWindows
             _info.ShowMii(_save, _save.Miis[_selMii]);
             if (_tab == 1) UpdateIslandTab();
             FillMiiPicker();
+            ReloadBackupList();
         }
 
         void AfterWrite(string message)
