@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace TomodachiWindows
@@ -61,6 +62,78 @@ namespace TomodachiWindows
             WriteU16(save, block + 6, target2);
             WriteU32(save, end, NowStamp() + 2 * 86400);
             return Commit(save, "set-problem");
+        }
+
+        static readonly ushort[] ItemIds = { 0x101, 0x126, 0x137 };
+        // Anything that wants data the app does not supply: food, clothes, hats, items,
+        // and anything social. A problem outside this net is safe to write bare.
+        static readonly string[] UnsafeWords =
+        {
+            "mii", "friend", "feelings", "propose", "date", "baby", "divorce", "broke up",
+            "rejected", "couple", "fight", "make up", "conflict", "introduce", "someone",
+            "eat", "food", "dessert", "thirsty", "drink", "sweet", "spicy", "salty", "sour",
+            "greasy", "fruit", "vegetable", "rice", "bread", "meat", "seefood", "seafood",
+            "egg", "japanese", "american", "chinese", "italian", "noodle", "posh", "british",
+            "french", "german", "spanish", "korean", "hungry", "starving", "tummy",
+            "clothes", "hat", "wear", "hair", "outfit", "accessory", "camera", "bath",
+            "sneeze", "_", "{", "room", "correspondence", "heart", "head", "look"
+        };
+
+        /// <summary>Problems that can be written with no parameter at all and touch no relationship.</summary>
+        public static List<ushort> SafePool()
+        {
+            var pool = new List<ushort>();
+            for (int i = 1; i < Problems.Names.Length; i++)
+            {
+                ushort id = (ushort)(0x100 + i - 1);
+                if (ProblemTargets.NeedsTarget.Contains(id)) continue;
+                string n = Problems.Names[i].ToLowerInvariant();
+                bool unsafeWord = false;
+                foreach (var w in UnsafeWords) if (n.Contains(w)) { unsafeWord = true; break; }
+                if (unsafeWord) continue;
+                pool.Add(id);
+            }
+            return pool;
+        }
+
+        public static string ClearAllProblems(SaveFile save)
+        {
+            Guard(save);
+            int cleared = 0;
+            foreach (var m in save.Miis)
+            {
+                int block = SaveFile.ProblemBase + m.Slot * SaveFile.ProblemStride;
+                if (BitConverter.ToUInt16(save.Data, block) == 0) continue;
+                WriteU16(save, block, 0);
+                WriteU16(save, block + 4, 0xFFFF);
+                WriteU16(save, block + 6, 0xFFFF);
+                WriteU32(save, block - 8, 0);
+                cleared++;
+            }
+            if (cleared == 0) return null;
+            return Commit(save, "clear-all-problems");
+        }
+
+        public static string RandomProblems(SaveFile save, int seed)
+        {
+            Guard(save);
+            var pool = SafePool();
+            if (pool.Count == 0) throw new InvalidOperationException("No safe problems to pick from.");
+            var rng = new Random(seed);
+            var bag = new List<ushort>(pool);
+            for (int i = bag.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); var t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+            int at = 0;
+            foreach (var m in save.Miis)
+            {
+                int block = SaveFile.ProblemBase + m.Slot * SaveFile.ProblemStride;
+                ushort id = bag[at % bag.Count];
+                at++;
+                WriteU16(save, block, id);
+                WriteU16(save, block + 4, 0xFFFF);
+                WriteU16(save, block + 6, 0xFFFF);
+                WriteU32(save, block - 8, NowStamp() + 2 * 86400);
+            }
+            return Commit(save, "random-problems");
         }
 
         // ---- simple Mii fields ---------------------------------------------

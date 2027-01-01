@@ -48,7 +48,7 @@ namespace TomodachiWindows
 
         Label _titleLabel, _pathLabel, _statusLabel, _warningLabel;
         Panel _top;
-        Button _openBtn, _reloadBtn, _backupBtn;
+        Button _openBtn, _reloadBtn, _backupBtn, _allBtn;
         BufferedPanel _grid;
         MiiPanel _info;
         System.Windows.Forms.Timer _watch;
@@ -92,7 +92,9 @@ namespace TomodachiWindows
             _reloadBtn.Click += (s, e) => { if (_save != null) LoadPath(_save.Path); };
             _backupBtn = FlatButton("Backups", 0, 14, 88);
             _backupBtn.Click += (s, e) => ShowBackups();
-            _top.Controls.AddRange(new Control[] { _titleLabel, _pathLabel, _openBtn, _reloadBtn, _backupBtn });
+            _allBtn = FlatButton("All residents", 0, 14, 108);
+            _allBtn.Click += (s, e) => ShowAllMenu();
+            _top.Controls.AddRange(new Control[] { _titleLabel, _pathLabel, _openBtn, _reloadBtn, _backupBtn, _allBtn });
 
             _warningLabel = new Label
             {
@@ -133,9 +135,10 @@ namespace TomodachiWindows
             _reloadBtn.Location = new Point(right - _reloadBtn.Width, 14);
             _openBtn.Location = new Point(_reloadBtn.Left - 8 - _openBtn.Width, 14);
             _backupBtn.Location = new Point(_openBtn.Left - 8 - _backupBtn.Width, 14);
+            _allBtn.Location = new Point(_backupBtn.Left - 8 - _allBtn.Width, 14);
             int x = _titleLabel.Right + 18;
             _pathLabel.Location = new Point(x, 19);
-            _pathLabel.Width = Math.Max(40, _backupBtn.Left - 12 - x);
+            _pathLabel.Width = Math.Max(40, _allBtn.Left - 12 - x);
         }
 
         Button FlatButton(string text, int x, int y, int w)
@@ -149,6 +152,58 @@ namespace TomodachiWindows
             b.FlatAppearance.BorderColor = Border;
             b.FlatAppearance.MouseOverBackColor = Border;
             return b;
+        }
+
+        void ShowAllMenu()
+        {
+            var menu = new ContextMenuStrip { ShowImageMargin = false, Font = new Font("Segoe UI", 9f) };
+            var clear = new ToolStripMenuItem("Clear all problems...");
+            clear.Click += (s, e) => ClearAll();
+            var random = new ToolStripMenuItem("Random problems for everyone...");
+            random.Click += (s, e) => RandomAll();
+            menu.Items.Add(clear);
+            menu.Items.Add(random);
+            menu.Show(_allBtn, new Point(0, _allBtn.Height));
+        }
+
+        void ClearAll()
+        {
+            if (_save == null) { MessageBox.Show(this, "Load a save first.", "All residents"); return; }
+            int count = 0;
+            foreach (var m in _save.Miis) if (m.HasProblem) count++;
+            if (count == 0) { MessageBox.Show(this, "Nobody has a problem right now.", "All residents"); return; }
+            if (MessageBox.Show(this, "Clear the problem on all " + count + " residents?\n\nA backup is taken first.",
+                    "Clear all problems", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try
+            {
+                string backup = SaveEditor.ClearAllProblems(_save);
+                _save.Refresh();
+                _statusLabel.Text = "All problems cleared. Backup: " + System.IO.Path.GetFileName(backup);
+                _warningLabel.Visible = false;
+                _grid.Invalidate();
+                ShowSelected();
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not save", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
+        void RandomAll()
+        {
+            if (_save == null) { MessageBox.Show(this, "Load a save first.", "All residents"); return; }
+            if (MessageBox.Show(this,
+                "Give every resident a random problem?\n\n" +
+                "Only problems that need no extra data are used: no food, clothes or hats, and nothing to do with love or friends. " +
+                "A backup is taken first.",
+                "Random problems", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try
+            {
+                string backup = SaveEditor.RandomProblems(_save, Environment.TickCount);
+                _save.Refresh();
+                _statusLabel.Text = "Random problems set. Backup: " + System.IO.Path.GetFileName(backup);
+                _warningLabel.Visible = false;
+                _grid.Invalidate();
+                ShowSelected();
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not save", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
 
         void ShowBackups()

@@ -186,7 +186,7 @@ namespace TomodachiWindows
             for (int i = 1; i < Problems.Names.Length; i++)
             {
                 ushort id = (ushort)(0x100 + i - 1);
-                if (ItemTargets.Contains(id)) continue;
+                if (ProblemTargets.NeedsTarget.Contains(id) && !MiiTargets.Contains(id)) continue;
                 // needs two different Miis: the picker can only supply one
                 string nm = Problems.Names[i];
                 int first = nm.IndexOf("{Mii}", StringComparison.Ordinal);
