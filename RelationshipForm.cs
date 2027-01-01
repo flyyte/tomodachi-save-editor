@@ -27,6 +27,8 @@ namespace TomodachiWindows
         readonly SaveFile _save;
         readonly MiiInfo _mii;
         ListView _list;
+        int _rowType;          // type byte currently stored for the selected row
+        Label _rule;
         NumericUpDown _value;
         ComboBox _type;
         Button _apply;
@@ -80,7 +82,7 @@ namespace TomodachiWindows
             var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 12, 16, 0) };
             body.Controls.Add(_list);
 
-            var bar = new Panel { Dock = DockStyle.Bottom, Height = 62, BackColor = PanelBg };
+            var bar = new Panel { Dock = DockStyle.Bottom, Height = 72, BackColor = PanelBg };
             var valueLbl = new Label { Text = "Value", ForeColor = TextDim, AutoSize = true, Location = new Point(16, 20) };
             _value = new NumericUpDown
             {
@@ -96,11 +98,16 @@ namespace TomodachiWindows
                 Font = new Font("Segoe UI", 9f)
             };
             _type.Items.AddRange(TypeNames);
+            _type.DrawMode = DrawMode.OwnerDrawFixed;
+            _type.ItemHeight = 17;
+            _type.DrawItem += TypeDrawItem;
+            _type.SelectedIndexChanged += (s, e) => TypePicked();
             _apply = FlatButton("Apply", 0, 17, 88);
             _apply.Click += (s, e) => Apply();
             var close = FlatButton("Close", 0, 17, 84);
             close.Click += (s, e) => Close();
-            bar.Controls.AddRange(new Control[] { valueLbl, _value, typeLbl, _type, _apply, close });
+            _rule = new Label { Text = "", ForeColor = TextDim, AutoSize = false, Height = 18, Location = new Point(16, 44), Width = 400 };
+            bar.Controls.AddRange(new Control[] { valueLbl, _value, typeLbl, _type, _apply, close, _rule });
             bar.Resize += (s, e) =>
             {
                 close.Location = new Point(bar.ClientSize.Width - 16 - close.Width, 17);
@@ -153,17 +160,64 @@ namespace TomodachiWindows
             LoadSelected();
         }
 
+        // Progression the game enforces: friends -> lovers (sweethearts) -> spouses -> baby.
+        static bool IsLoverType(int t) => t == 2 || t == 10;
+        static bool IsSpouseType(int t) => t == 4 || t == 5 || t == 11;
+
+        bool Allowed(int wanted)
+        {
+            if (wanted == _rowType) return true;
+            if (IsSpouseType(wanted))
+                return IsLoverType(_rowType) || IsSpouseType(_rowType);
+            if (IsLoverType(wanted))
+                return _rowType == 1 || _rowType == 12 || IsLoverType(_rowType) || IsSpouseType(_rowType);
+            return true;
+        }
+
+        string WhyNot(int wanted)
+        {
+            if (Allowed(wanted)) return "";
+            if (IsSpouseType(wanted)) return "Spouse needs them to be lovers first.";
+            if (IsLoverType(wanted)) return "Lovers need to be friends first.";
+            return "";
+        }
+
+        void TypeDrawItem(object sender, DrawItemEventArgs e)
+        {
+            if (e.Index < 0) return;
+            bool ok = Allowed(e.Index);
+            e.DrawBackground();
+            var color = ok ? TextMain : Color.FromArgb(90, 90, 98);
+            TextRenderer.DrawText(e.Graphics, TypeNames[e.Index], _type.Font,
+                new Rectangle(e.Bounds.X + 2, e.Bounds.Y, e.Bounds.Width - 4, e.Bounds.Height),
+                color, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+        }
+
+        void TypePicked()
+        {
+            if (_type.SelectedIndex < 0) return;
+            string why = WhyNot(_type.SelectedIndex);
+            _rule.Text = why;
+            _apply.Enabled = why == "";
+        }
+
         void LoadSelected()
         {
             if (_list.SelectedItems.Count == 0) return;
             var other = (MiiInfo)_list.SelectedItems[0].Tag;
             _value.Value = Math.Min(255, _save.RelationshipValue(_mii.Slot, other.Slot));
             int t = _save.RelationshipType(_mii.Slot, other.Slot);
+            _rowType = t;
+            _type.Invalidate();
             if (t >= 0 && t < TypeNames.Length) _type.SelectedIndex = t;
             else
             {
                 _type.Items.Clear();
                 _type.Items.AddRange(TypeNames);
+            _type.DrawMode = DrawMode.OwnerDrawFixed;
+            _type.ItemHeight = 17;
+            _type.DrawItem += TypeDrawItem;
+            _type.SelectedIndexChanged += (s, e) => TypePicked();
                 _type.Items.Add("Other (" + t + ")");
                 _type.SelectedIndex = _type.Items.Count - 1;
             }
@@ -175,6 +229,11 @@ namespace TomodachiWindows
             var other = (MiiInfo)_list.SelectedItems[0].Tag;
             int type = _type.SelectedIndex;
             if (type >= TypeNames.Length) type = _save.RelationshipType(_mii.Slot, other.Slot);
+            if (!Allowed(type))
+            {
+                MessageBox.Show(this, WhyNot(type), "Not allowed", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
             try
             {
                 string backup = SaveEditor.SetRelationship(_save, _mii.Slot, other.Slot, (int)_value.Value, type);

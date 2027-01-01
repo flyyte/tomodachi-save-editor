@@ -263,6 +263,26 @@ namespace TomodachiWindows
                     t1 = (ushort)_item.Value;
                 }
 
+                if (t1 != 0xFFFF && MiiTargets.Contains(id))
+                {
+                    string nm = (_problem.SelectedItem as string ?? "").ToLowerInvariant();
+                    bool baby = nm.Contains("baby") || nm.Contains("having a child");
+                    if (baby)
+                    {
+                        int a = _save.RelationshipType(_mii.Slot, t1);
+                        int b = _save.RelationshipType(t1, _mii.Slot);
+                        bool Married(int t) => t == 4 || t == 5 || t == 11;
+                        if (!(Married(a) && Married(b)))
+                        {
+                            MessageBox.Show(this,
+                                "A baby prompt needs the two of them to be married first.\n" +
+                                "The game goes friends, then lovers, then spouses, then a baby.",
+                                "Not allowed", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            return;
+                        }
+                    }
+                }
+
                 string backup = SaveEditor.SetProblem(_save, _mii.Slot, id, t1, t2);
                 Report("Saved. Backup: " + System.IO.Path.GetFileName(backup));
             }
