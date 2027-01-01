@@ -90,6 +90,16 @@ namespace TomodachiWindows
         /// event, nothing about love, and nothing that needs a parameter the app cannot
         /// supply (the generic "I'd like {foods}" entries and the "say nothing" placeholders).
         /// </summary>
+        /// <summary>
+        /// Problems that can end or damage a relationship: fights, divorce, break-ups and the
+        /// sadness that follows a rejection. Never offered and never drawn at random - the owner
+        /// does not want a resident's relationships changed by anything but the game itself.
+        /// </summary>
+        public static bool IsRelationshipDangerous(ushort id)
+        {
+            return id >= 0x158 && id <= 0x166;
+        }
+
         public static List<ushort> SafePool()
         {
             var pool = new List<ushort>();
@@ -102,13 +112,16 @@ namespace TomodachiWindows
             pool.Add(0x148);                                   // a new look for the room
             foreach (var id in new ushort[] { 0x16B, 0x173, 0x174, 0x175, 0x17F, 0x180, 0x181, 0x184, 0x185, 0x186, 0x18F })
                 pool.Add(id);
+            pool.RemoveAll(IsRelationshipDangerous);
             return pool;
         }
 
         /// <summary>Friendship problems, which are safe once a real resident is written as the target.</summary>
         public static List<ushort> FriendPool()
         {
-            return new List<ushort> { 0x149, 0x14A, 0x177 };
+            var pool = new List<ushort> { 0x149, 0x14A, 0x177 };
+            pool.RemoveAll(IsRelationshipDangerous);
+            return pool;
         }
 
         public static string ClearAllProblems(SaveFile save)
