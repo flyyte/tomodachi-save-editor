@@ -93,6 +93,7 @@ namespace TomodachiWindows
                 ushort id = (ushort)(0x100 + i - 1);
                 if (ProblemTargets.NeedsTarget.Contains(id)) continue;
                 string n = Problems.Names[i].ToLowerInvariant();
+                if (n.Trim().Trim('?').Length == 0 || n.Contains("???")) continue;   // placeholder entries
                 bool unsafeWord = false;
                 foreach (var w in UnsafeWords) if (n.Contains(w)) { unsafeWord = true; break; }
                 if (unsafeWord) continue;
