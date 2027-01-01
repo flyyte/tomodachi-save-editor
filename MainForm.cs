@@ -79,7 +79,12 @@ namespace TomodachiWindows
             _watch = new System.Windows.Forms.Timer { Interval = 1500 };
             _watch.Tick += (s, e) => { if (_save != null) _warningLabel.Visible = _save.ChangedOnDisk(); };
             _watch.Start();
-            Shown += (s, e) => AutoLoad();
+            Shown += (s, e) =>
+            {
+                RestoreBounds();
+                AutoLoad();
+            };
+            FormClosing += (s, e) => SaveBounds();
         }
 
         void BuildChrome()
@@ -144,6 +149,27 @@ namespace TomodachiWindows
             Controls.Add(_statusLabel);
             Controls.Add(_warningLabel);
             Controls.Add(_top);
+        }
+
+        void RestoreBounds()
+        {
+            var raw = AppSettings.WindowBounds;
+            if (string.IsNullOrEmpty(raw)) return;
+            var parts = raw.Split(',');
+            if (parts.Length != 4) return;
+            int x, y, w, h;
+            if (!int.TryParse(parts[0], out x) || !int.TryParse(parts[1], out y) ||
+                !int.TryParse(parts[2], out w) || !int.TryParse(parts[3], out h)) return;
+            var screen = Screen.FromPoint(new Point(x, y)).WorkingArea;
+            if (w < MinimumSize.Width || h < MinimumSize.Height) return;
+            if (x < screen.Left - 50 || y < screen.Top - 50) return;
+            Bounds = new Rectangle(x, y, w, h);
+        }
+
+        void SaveBounds()
+        {
+            Rectangle b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            AppSettings.SaveAll(AppSettings.LastSavePath, b.X + "," + b.Y + "," + b.Width + "," + b.Height);
         }
 
         void BuildEmptyState()

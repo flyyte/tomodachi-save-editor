@@ -11,6 +11,33 @@ namespace TomodachiWindows
 
         static string FilePath => Path.Combine(Dir, "settings.ini");
 
+        public static string WindowBounds
+        {
+            get
+            {
+                try
+                {
+                    if (!File.Exists(FilePath)) return null;
+                    foreach (var line in File.ReadAllLines(FilePath))
+                        if (line.StartsWith("bounds=", StringComparison.Ordinal)) return line.Substring(7).Trim();
+                }
+                catch { }
+                return null;
+            }
+        }
+
+        public static void SaveAll(string lastSavePath, string bounds)
+        {
+            try
+            {
+                Directory.CreateDirectory(Dir);
+                File.WriteAllText(FilePath,
+                    "last=" + (lastSavePath ?? "") + Environment.NewLine +
+                    "bounds=" + (bounds ?? "") + Environment.NewLine);
+            }
+            catch { }
+        }
+
         public static string LastSavePath
         {
             get
