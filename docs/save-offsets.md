@@ -108,3 +108,17 @@ them as problems, never clears them, and random problems skip those residents.
 | +0x1D80..+0x1D84 | Five personality values, 1..8 |
 
 Read on the 03:00 dump: Rec voice 26,44,73,0,100 with personality 7,8,2,4,1.
+
+## Island buildings
+
+24 bytes at `0x1E4C20`, one per building, in the game's own order (Mii Apartments, Town Hall,
+Mii News, Ranking Board, Clothing Shop, Hat Shop, Food Mart, Interior Shop, Pawn Shop,
+Import Wear, Fountain, Mii Homes, Port, Campground, Concert Hall, Compatibility Tester,
+Photo Studio, Beach, Observation Tower, Park, Cafe, Amusement Park, Travel Agency,
+Hat/SpotPass Network).
+
+On the 03:00 dump: 23 of 24 are non-zero and the only 0 is the Campground. Five read 2
+(Ranking Board, Interior Shop, Photo Studio, Cafe, Travel Agency) and the rest read 1; what
+the 1/2 difference means is not established, so the editor shows both as built and writes
+nothing here. The 10 bytes at `0x1E4C3E` are the ranking boards and `0x1E4C79` is the
+apartment renovation level (0 on this save).

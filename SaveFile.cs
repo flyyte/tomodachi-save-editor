@@ -67,6 +67,16 @@ namespace TomodachiWindows
         public const int CatchphraseChars = 16;
         public const int MoodPhraseBase = 0x1DC4;      // happy, then 0x22 apart: mad, sad, worried
         public const int MoodPhraseStep = 0x22;
+        public const int BuildingsOffset = 0x1E4C20;   // 24 bytes, one state per building
+        public const int RankingsOffset = 0x1E4C3E;    // 10 bytes
+        public const int RenovationOffset = 0x1E4C79;  // apartment renovation level
+        public static readonly string[] BuildingNames =
+        {
+            "Mii Apartments", "Town Hall", "Mii News", "Ranking Board", "Clothing Shop", "Hat Shop",
+            "Food Mart", "Interior Shop", "Pawn Shop", "Import Wear", "Fountain", "Mii Homes",
+            "Port", "Campground", "Concert Hall", "Compatibility Tester", "Photo Studio", "Beach",
+            "Observation Tower", "Park", "Cafe", "Amusement Park", "Travel Agency", "Hat/SpotPass Network"
+        };
         public const int IslandNameOffset = 0x1E4BCC;   // 10 UTF-16 characters
         public const int IslandNameAlt = 0x1E4BF6;      // the same name again, kept in step
         public const int IslandNameChars = 10;
@@ -101,6 +111,8 @@ namespace TomodachiWindows
         public long LoadedSize;
         public List<MiiInfo> Miis = new List<MiiInfo>();
         public string IslandName = "";
+        public byte[] IslandBuildings = new byte[24];
+        public int IslandRenovation;
 
         public static SaveFile Load(string path)
         {
@@ -118,6 +130,8 @@ namespace TomodachiWindows
         {
             Miis.Clear();
             IslandName = ReadUtf16(Data, IslandNameOffset, IslandNameChars);
+            for (int i = 0; i < 24 && BuildingsOffset + i < Data.Length; i++) IslandBuildings[i] = Data[BuildingsOffset + i];
+            if (RenovationOffset < Data.Length) IslandRenovation = Data[RenovationOffset];
             bool tablesSane = TablesLookSane();
             _ = tablesSane;
             for (int i = 0; i < MiiCount; i++)

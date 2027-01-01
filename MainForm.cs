@@ -61,6 +61,7 @@ namespace TomodachiWindows
         bool _fillingPick;
         TextBox _find;
         ListView _islandList, _backupList;
+        Label _buildingsL, _buildingsR, _buildingsNote;
         Button _restoreBtn, _undoBtn, _deleteBtn, _backupNowBtn;
         Button _islandSave, _islandBackups;
         Button _openBtn, _reloadBtn, _backupBtn, _allBtn;
@@ -382,7 +383,16 @@ namespace TomodachiWindows
                 if (i >= 0 && i < _save.Miis.Count) SelectResident(_save.Miis[i]);
             };
 
+            var bcard = new Panel { BackColor = PanelBg, Location = new Point(568, 24), Size = new Size(360, 240), Anchor = AnchorStyles.Top | AnchorStyles.Left };
+            bcard.Paint += (s2, e2) => ControlPaint.DrawBorder(e2.Graphics, bcard.ClientRectangle, Border, ButtonBorderStyle.Solid);
+            var btitle = new Label { Text = "Buildings", ForeColor = TextMain, Font = new Font("Segoe UI Semibold", 12f), AutoSize = true, Location = new Point(18, 16) };
+            _buildingsL = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 8.5f), AutoSize = false, Location = new Point(18, 48), Size = new Size(170, 180) };
+            _buildingsR = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 8.5f), AutoSize = false, Location = new Point(190, 48), Size = new Size(160, 180) };
+            _buildingsNote = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 7.5f), AutoSize = false, Location = new Point(18, 218), Size = new Size(330, 16) };
+            bcard.Controls.AddRange(new Control[] { btitle, _buildingsL, _buildingsR, _buildingsNote });
+
             _islandView.Controls.Add(card);
+            _islandView.Controls.Add(bcard);
             _islandView.Controls.Add(_islandList);
         }
 
@@ -572,6 +582,24 @@ namespace TomodachiWindows
                 _islandList.Items.Add(row);
             }
             _islandList.EndUpdate();
+
+            if (_buildingsL != null)
+            {
+                var left = new System.Text.StringBuilder();
+                var right = new System.Text.StringBuilder();
+                int built = 0;
+                for (int i = 0; i < SaveFile.BuildingNames.Length; i++)
+                {
+                    byte st = i < _save.IslandBuildings.Length ? _save.IslandBuildings[i] : (byte)0;
+                    bool on = st != 0;
+                    if (on) built++;
+                    var line = SaveFile.BuildingNames[i] + "  " + (on ? "built" : "not built");
+                    if (i < 12) left.AppendLine(line); else right.AppendLine(line);
+                }
+                _buildingsL.Text = left.ToString();
+                _buildingsR.Text = right.ToString();
+                _buildingsNote.Text = built + " of 24 built" + (_save.IslandRenovation > 0 ? "  -  renovation " + _save.IslandRenovation : "");
+            }
             var floors = new HashSet<int>();
             foreach (var m in _save.Miis) floors.Add(m.Floor);
             _islandFacts.Text = _save.Miis.Count + " residents on " + floors.Count + " floors\r\n" + _save.Path;
