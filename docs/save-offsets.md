@@ -65,16 +65,17 @@ the slots below.
 
 Gesture bytes read 0 for "no gesture" and 1..9 for the nine gestures in the game's own order.
 
-## Island name
+## Island name and pronunciation
 
-Two copies of the same 20-byte field (10 UTF-16 characters), kept in step:
+Two different fields, not two copies of the same one:
 
 | Offset | Meaning |
 | --- | --- |
-| +0x1E4BCC | Island name |
-| +0x1E4BF6 | The same island name again |
+| +0x1E4BCC | Island name, 10 UTF-16 characters |
+| +0x1E4BF6 | How the island is pronounced, 20 UTF-16 characters |
 
-Read as "Flyte" on the 03:00 dump. The editor writes both, so the two copies can never disagree.
+Both read "Flyte" on his dump, which is why they looked like copies at first. v0.36 to v0.49
+wrongly wrote the name into the pronunciation field; v0.50 writes them separately.
 
 ## Apartment assignment
 

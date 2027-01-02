@@ -82,7 +82,9 @@ namespace TomodachiWindows
             "Observation Tower", "Park", "Cafe", "Amusement Park", "Travel Agency", "Hat/SpotPass Network"
         };
         public const int IslandNameOffset = 0x1E4BCC;   // 10 UTF-16 characters
-        public const int IslandNameAlt = 0x1E4BF6;      // the same name again, kept in step
+        public const int IslandNameAlt = 0x1E4BF6;      // NOT a second copy: this is the pronunciation
+        public const int IslandPronunOffset = 0x1E4BF6;
+        public const int IslandPronunChars = 20;
         public const int IslandNameChars = 10;
         public const int ClothesOffset = 0x1D42;      // raw item id, 0 = none
         public const int HatOffset = 0x1D44;          // raw item id, 0xFFFF = none
@@ -115,6 +117,7 @@ namespace TomodachiWindows
         public long LoadedSize;
         public List<MiiInfo> Miis = new List<MiiInfo>();
         public string IslandName = "";
+        public string IslandPronun = "";
         public byte[] IslandBuildings = new byte[24];
         public int StreetPassEncounters, TravelersReceived, Weddings, ChildrenBorn, TravelersSent, ProblemsSolved;
         public bool BabiesAllowed, SpotPassActive, StreetPassActive;
@@ -136,6 +139,7 @@ namespace TomodachiWindows
         {
             Miis.Clear();
             IslandName = ReadUtf16(Data, IslandNameOffset, IslandNameChars);
+            IslandPronun = ReadUtf16(Data, IslandPronunOffset, IslandPronunChars);
             if (IslandStatsBase + 12 <= Data.Length)
             {
                 StreetPassEncounters = BitConverter.ToUInt16(Data, IslandStatsBase + 0x00);

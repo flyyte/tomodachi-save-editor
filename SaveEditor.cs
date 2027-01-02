@@ -247,17 +247,28 @@ namespace TomodachiWindows
         /// Writes the catchphrase, the four mood phrases and their five gesture bytes in one go.
         /// Each phrase slot is a 32-byte field (16 UTF-16 characters), zero-filled before writing.
         /// </summary>
-        /// <summary>Writes the island name to both copies the save keeps.</summary>
-        public static string SetIslandName(SaveFile save, string name)
+        /// <summary>
+        /// Writes the island name and, separately, the pronunciation the game keeps beside it.
+        /// These are two different fields: 0x1E4BCC is the name, 0x1E4BF6 is how it is pronounced.
+        /// </summary>
+        public static string SetIslandInfo(SaveFile save, string name, string pronun)
         {
             Guard(save);
-            string t = (name ?? "").Trim();
-            if (t.Length > SaveFile.IslandNameChars) t = t.Substring(0, SaveFile.IslandNameChars);
-            if (t.Length == 0) throw new InvalidOperationException("The island needs a name.");
-            foreach (int off in new[] { SaveFile.IslandNameOffset, SaveFile.IslandNameAlt })
-                for (int k = 0; k < SaveFile.IslandNameChars; k++)
-                    WriteU16(save, off + k * 2, k < t.Length ? (ushort)t[k] : (ushort)0);
+            string n = (name ?? "").Trim();
+            if (n.Length == 0) throw new InvalidOperationException("The island needs a name.");
+            if (n.Length > SaveFile.IslandNameChars) n = n.Substring(0, SaveFile.IslandNameChars);
+            string p = (pronun ?? "").Trim();
+            if (p.Length > SaveFile.IslandPronunChars) p = p.Substring(0, SaveFile.IslandPronunChars);
+            for (int k = 0; k < SaveFile.IslandNameChars; k++)
+                WriteU16(save, SaveFile.IslandNameOffset + k * 2, k < n.Length ? (ushort)n[k] : (ushort)0);
+            for (int k = 0; k < SaveFile.IslandPronunChars; k++)
+                WriteU16(save, SaveFile.IslandPronunOffset + k * 2, k < p.Length ? (ushort)p[k] : (ushort)0);
             return Commit(save, "island-name");
+        }
+
+        public static string SetIslandName(SaveFile save, string name)
+        {
+            return SetIslandInfo(save, name, save.IslandPronun);
         }
 
         /// <summary>Writes the five voice values (0..100) and five personality values (1..8).</summary>

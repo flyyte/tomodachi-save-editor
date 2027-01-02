@@ -54,7 +54,7 @@ namespace TomodachiWindows
         Label[] _tabLabels;
         int _tab;
         Label _islandNameLbl, _islandFacts, _backupFacts;
-        TextBox _islandNameBox;
+        TextBox _islandNameBox, _islandPronunBox;
         Panel _miiBar;
         ComboBox _miiPick;
         Button _prevMii, _nextMii;
@@ -357,12 +357,20 @@ namespace TomodachiWindows
             };
             _islandSave = FlatButton("Save name", 326, 73, 100);
             _islandSave.Click += (s, e) => SaveIslandName();
-            _islandFacts = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Location = new Point(18, 116), Size = new Size(480, 40) };
-            var clearAll = FlatButton("Clear all problems", 18, 162, 150);
+            var pronunLbl = new Label { Text = "Pronounced", ForeColor = TextDim, Font = new Font("Segoe UI", 8f), AutoSize = true, Location = new Point(18, 100) };
+            _islandPronunBox = new TextBox
+            {
+                Location = new Point(18, 118), Width = 300, MaxLength = SaveFile.IslandPronunChars,
+                BackColor = Card, ForeColor = TextMain, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 10f)
+            };
+            card.Controls.Add(pronunLbl);
+            card.Controls.Add(_islandPronunBox);
+            _islandFacts = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Location = new Point(18, 150), Size = new Size(480, 20) };
+            var clearAll = FlatButton("Clear all problems", 18, 176, 150);
             clearAll.Click += (s2, e2) => ClearAll();
-            var randomAll = FlatButton("Random problems for everyone", 176, 162, 190);
+            var randomAll = FlatButton("Random problems for everyone", 176, 176, 190);
             randomAll.Click += (s2, e2) => RandomAll();
-            _islandStats = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Location = new Point(18, 204), Size = new Size(480, 112) };
+            _islandStats = new Label { ForeColor = TextDim, Font = new Font("Segoe UI", 9f), AutoSize = false, Location = new Point(18, 214), Size = new Size(480, 106) };
             card.Controls.AddRange(new Control[] { title, _islandNameLbl, _islandNameBox, _islandSave, _islandFacts, clearAll, randomAll, _islandStats });
 
             _islandList = new ListView
@@ -552,7 +560,7 @@ namespace TomodachiWindows
             if (_save == null) { MessageBox.Show(this, "Load a save first.", "Island"); return; }
             try
             {
-                string backup = SaveEditor.SetIslandName(_save, _islandNameBox.Text);
+                string backup = SaveEditor.SetIslandInfo(_save, _islandNameBox.Text, _islandPronunBox.Text);
                 _save.Refresh();
                 _statusLabel.Text = "Island name saved. Backup: " + System.IO.Path.GetFileName(backup);
                 System.Media.SystemSounds.Asterisk.Play();
@@ -572,6 +580,7 @@ namespace TomodachiWindows
                 return;
             }
             _islandNameBox.Text = _save.IslandName;
+            _islandPronunBox.Text = _save.IslandPronun;
             _islandList.BeginUpdate();
             _islandList.Items.Clear();
             foreach (var m in _save.Miis)
